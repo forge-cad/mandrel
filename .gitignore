@@ -1,0 +1,21 @@
+# Compiled build artifacts
+/target/
+**/target/
+
+# Rustfmt backup files
+**/*.rs.bk
+
+# MSVC Windows debug info
+*.pdb
+
+# Backtraces and profiling
+*.profraw
+perf.data
+perf.data.old
+
+# Editor / OS cruft
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

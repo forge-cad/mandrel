@@ -1,0 +1,29 @@
+[package]
+name = "excess-runtime"
+description = "Embeddable wasmtime host for compiled Excess programs, plus a thin process binary."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+excess-artifact.workspace = true
+excess-wit.workspace = true
+thiserror.workspace = true
+wasm-encoder.workspace = true
+wasmparser.workspace = true
+wasmtime.workspace = true
+wat.workspace = true
+wit-component.workspace = true
+wit-parser.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

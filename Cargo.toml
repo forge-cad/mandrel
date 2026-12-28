@@ -1,0 +1,71 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Pinned to the highest requirement in the dependency graph (wasmtime 51 requires 1.97).
+rust-version = "1.97"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/smohekey/excess-lang"
+readme = "README.md"
+keywords = ["programming-language", "compiler", "scripting", "wasm"]
+categories = ["compilers", "development-tools", "wasm"]
+
+[workspace.dependencies]
+# Internal crates. An edge is listed here when a crate in the workspace starts using it, so Cargo
+# never warns about an unused workspace dependency.
+excess-artifact = { path = "crates/excess-artifact", version = "0.1.0" }
+excess-daemon = { path = "crates/excess-daemon", version = "0.1.0" }
+excess-rpc = { path = "crates/excess-rpc", version = "0.1.0" }
+excess-runtime = { path = "crates/excess-runtime", version = "0.1.0" }
+excess-wit = { path = "crates/excess-wit", version = "0.1.0" }
+excess-workspace = { path = "crates/excess-workspace", version = "0.1.0" }
+
+# Host and execution. wasmtime 51.0.2 is the current stable release and carries the December 2026
+# security fixes.
+# Default features would pull wasmtime's on-disk cache, whose `directories` dependency is MPL-2.0;
+# the runtime only needs the component model, Cranelift, the core runtime, WAT text support, and
+# std. Anything else is opt-in at the embedding site if a host needs it.
+wasmtime = { version = "51.0.2", default-features = false, features = [
+	"component-model",
+	"cranelift",
+	"runtime",
+	"std",
+	"wat",
+] }
+# The 0.264 decoder handles repeated type mappings when inferring interface re-exports.
+wit-parser = "0.264.0"
+# Component-model conformance checking against a declared WIT world.
+wit-component = "0.264.0"
+
+# Artifact encoding and wasm component metadata.
+postcard = { version = "1.2", features = ["alloc"] }
+serde = { version = "1", features = ["derive"] }
+wasm-encoder = "0.263.0"
+wasmparser = "0.263.0"
+
+# Shared utilities.
+cap-fs-ext = "4.0.3"
+cap-std = "4.0.3"
+clap = { version = "4", features = ["derive"] }
+cotter = "=0.3.0-alpha.2"
+cotter-transport-unix = "=0.3.0-alpha.2"
+data-encoding = "2.11"
+dunce = "1.0.5"
+indexmap = "2"
+kdl = "6.7.1"
+libc = "0.2"
+rustix = { version = "1.1.6", features = ["fs"] }
+sha2 = "0.10"
+socket2 = "0.6"
+thiserror = "2"
+tempfile = "3"
+tokio = "1"
+# WAT parsing for text-format components handed to the runtime.
+wat = "1.264.0"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"

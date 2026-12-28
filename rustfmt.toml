@@ -1,0 +1,8 @@
+# Pin the formatting style to the 2021 edition independently of the language edition (2024), as
+# pulsars does. Indent with real tabs, displayed at width 2.
+style_edition = "2021"
+hard_tabs = true
+tab_spaces = 2
+reorder_imports = true
+newline_style = "Unix"
+use_field_init_shorthand = true
