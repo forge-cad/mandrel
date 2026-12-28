@@ -427,7 +427,11 @@ fn help_and_version_are_available_outside_a_workspace() {
 	let projects = Projects::new();
 	let outside = projects.directory.path();
 	let help = assert_success(projects.run(outside, &["--help"]));
-	assert!(help.lines().any(|line| line.starts_with("Usage: mandrel ")));
+	let usage_prefix = format!("Usage: mandrel{} ", std::env::consts::EXE_SUFFIX);
+	assert!(
+		help.lines().any(|line| line.starts_with(&usage_prefix)),
+		"{help}"
+	);
 	assert!(help.contains("workspace"));
 	assert!(assert_success(projects.run(outside, &["--version"])).starts_with("mandrel "));
 	let output = projects.run(outside, &["workspace", "info"]);
