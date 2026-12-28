@@ -1071,7 +1071,7 @@ checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
 
 [[package]]
 name = "mandrel"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "cotter",
@@ -1084,7 +1084,7 @@ dependencies = [
 
 [[package]]
 name = "mandrel-artifact"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mandrel-wit",
  "postcard",
@@ -1096,15 +1096,15 @@ dependencies = [
 
 [[package]]
 name = "mandrel-codegen"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "mandrel-compiler"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "mandrel-daemon"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cotter",
  "cotter-transport-unix",
@@ -1119,15 +1119,15 @@ dependencies = [
 
 [[package]]
 name = "mandrel-hir"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "mandrel-mir"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "mandrel-rpc"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cotter",
  "thiserror",
@@ -1135,7 +1135,7 @@ dependencies = [
 
 [[package]]
 name = "mandrel-runtime"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "mandrel-artifact",
@@ -1152,7 +1152,7 @@ dependencies = [
 
 [[package]]
 name = "mandrel-sdk"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "mandrel-artifact",
  "mandrel-runtime",
@@ -1162,15 +1162,15 @@ dependencies = [
 
 [[package]]
 name = "mandrel-semantics"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "mandrel-syntax"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "mandrel-wit"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "indexmap",
  "postcard",
@@ -1187,7 +1187,7 @@ dependencies = [
 
 [[package]]
 name = "mandrel-workspace"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
