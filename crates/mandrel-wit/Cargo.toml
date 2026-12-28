@@ -1,0 +1,31 @@
+[package]
+name = "mandrel-wit"
+description = "WIT world loading and description for the Mandrel language toolchain."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+indexmap.workspace = true
+postcard.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+wasm-encoder = { workspace = true, features = ["wasmparser"] }
+wasmparser.workspace = true
+wit-component.workspace = true
+wit-parser.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+wat.workspace = true

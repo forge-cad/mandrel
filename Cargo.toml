@@ -8,7 +8,7 @@ edition = "2024"
 # Pinned to the highest requirement in the dependency graph (wasmtime 51 requires 1.97).
 rust-version = "1.97"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/smohekey/excess-lang"
+repository = "https://github.com/forge-cad/mandrel"
 readme = "README.md"
 keywords = ["programming-language", "compiler", "scripting", "wasm"]
 categories = ["compilers", "development-tools", "wasm"]
@@ -16,12 +16,12 @@ categories = ["compilers", "development-tools", "wasm"]
 [workspace.dependencies]
 # Internal crates. An edge is listed here when a crate in the workspace starts using it, so Cargo
 # never warns about an unused workspace dependency.
-excess-artifact = { path = "crates/excess-artifact", version = "0.1.0" }
-excess-daemon = { path = "crates/excess-daemon", version = "0.1.0" }
-excess-rpc = { path = "crates/excess-rpc", version = "0.1.0" }
-excess-runtime = { path = "crates/excess-runtime", version = "0.1.0" }
-excess-wit = { path = "crates/excess-wit", version = "0.1.0" }
-excess-workspace = { path = "crates/excess-workspace", version = "0.1.0" }
+mandrel-artifact = { path = "crates/mandrel-artifact", version = "0.1.0" }
+mandrel-daemon = { path = "crates/mandrel-daemon", version = "0.1.0" }
+mandrel-rpc = { path = "crates/mandrel-rpc", version = "0.1.0" }
+mandrel-runtime = { path = "crates/mandrel-runtime", version = "0.1.0" }
+mandrel-wit = { path = "crates/mandrel-wit", version = "0.1.0" }
+mandrel-workspace = { path = "crates/mandrel-workspace", version = "0.1.0" }
 
 # Host and execution. wasmtime 51.0.2 is the current stable release and carries the December 2026
 # security fixes.

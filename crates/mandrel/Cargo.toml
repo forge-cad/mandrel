@@ -1,0 +1,25 @@
+[package]
+name = "mandrel"
+description = "Command-line client for the Mandrel language toolchain."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+cotter.workspace = true
+mandrel-daemon.workspace = true
+mandrel-rpc.workspace = true
+mandrel-workspace.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["net", "time"] }

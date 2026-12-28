@@ -1,0 +1,20 @@
+[package]
+name = "mandrel-sdk"
+description = "Embedding facade for the Mandrel language toolchain."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+mandrel-artifact.workspace = true
+mandrel-runtime.workspace = true
+mandrel-wit.workspace = true
+mandrel-workspace.workspace = true

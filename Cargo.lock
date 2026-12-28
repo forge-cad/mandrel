@@ -737,136 +737,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "excess"
-version = "0.1.0"
-dependencies = [
- "clap",
- "cotter",
- "excess-daemon",
- "excess-rpc",
- "excess-workspace",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "excess-artifact"
-version = "0.1.0"
-dependencies = [
- "excess-wit",
- "postcard",
- "rustix",
- "serde",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "excess-codegen"
-version = "0.1.0"
-
-[[package]]
-name = "excess-compiler"
-version = "0.1.0"
-
-[[package]]
-name = "excess-daemon"
-version = "0.1.0"
-dependencies = [
- "cotter",
- "cotter-transport-unix",
- "data-encoding",
- "excess-rpc",
- "excess-workspace",
- "sha2 0.10.9",
- "socket2",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "excess-hir"
-version = "0.1.0"
-
-[[package]]
-name = "excess-mir"
-version = "0.1.0"
-
-[[package]]
-name = "excess-rpc"
-version = "0.1.0"
-dependencies = [
- "cotter",
- "thiserror",
-]
-
-[[package]]
-name = "excess-runtime"
-version = "0.1.0"
-dependencies = [
- "clap",
- "excess-artifact",
- "excess-wit",
- "tempfile",
- "thiserror",
- "wasm-encoder 0.263.0",
- "wasmparser 0.263.0",
- "wasmtime",
- "wat",
- "wit-component 0.264.0",
- "wit-parser 0.264.0",
-]
-
-[[package]]
-name = "excess-sdk"
-version = "0.1.0"
-dependencies = [
- "excess-artifact",
- "excess-runtime",
- "excess-wit",
- "excess-workspace",
-]
-
-[[package]]
-name = "excess-semantics"
-version = "0.1.0"
-
-[[package]]
-name = "excess-syntax"
-version = "0.1.0"
-
-[[package]]
-name = "excess-wit"
-version = "0.1.0"
-dependencies = [
- "indexmap",
- "postcard",
- "rustix",
- "serde",
- "tempfile",
- "thiserror",
- "wasm-encoder 0.263.0",
- "wasmparser 0.263.0",
- "wat",
- "wit-component 0.264.0",
- "wit-parser 0.264.0",
-]
-
-[[package]]
-name = "excess-workspace"
-version = "0.1.0"
-dependencies = [
- "cap-fs-ext",
- "cap-std",
- "dunce",
- "kdl",
- "libc",
- "rustix",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1198,6 +1068,136 @@ name = "mach2"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
+
+[[package]]
+name = "mandrel"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "cotter",
+ "mandrel-daemon",
+ "mandrel-rpc",
+ "mandrel-workspace",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "mandrel-artifact"
+version = "0.1.0"
+dependencies = [
+ "mandrel-wit",
+ "postcard",
+ "rustix",
+ "serde",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "mandrel-codegen"
+version = "0.1.0"
+
+[[package]]
+name = "mandrel-compiler"
+version = "0.1.0"
+
+[[package]]
+name = "mandrel-daemon"
+version = "0.1.0"
+dependencies = [
+ "cotter",
+ "cotter-transport-unix",
+ "data-encoding",
+ "mandrel-rpc",
+ "mandrel-workspace",
+ "sha2 0.10.9",
+ "socket2",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "mandrel-hir"
+version = "0.1.0"
+
+[[package]]
+name = "mandrel-mir"
+version = "0.1.0"
+
+[[package]]
+name = "mandrel-rpc"
+version = "0.1.0"
+dependencies = [
+ "cotter",
+ "thiserror",
+]
+
+[[package]]
+name = "mandrel-runtime"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "mandrel-artifact",
+ "mandrel-wit",
+ "tempfile",
+ "thiserror",
+ "wasm-encoder 0.263.0",
+ "wasmparser 0.263.0",
+ "wasmtime",
+ "wat",
+ "wit-component 0.264.0",
+ "wit-parser 0.264.0",
+]
+
+[[package]]
+name = "mandrel-sdk"
+version = "0.1.0"
+dependencies = [
+ "mandrel-artifact",
+ "mandrel-runtime",
+ "mandrel-wit",
+ "mandrel-workspace",
+]
+
+[[package]]
+name = "mandrel-semantics"
+version = "0.1.0"
+
+[[package]]
+name = "mandrel-syntax"
+version = "0.1.0"
+
+[[package]]
+name = "mandrel-wit"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "postcard",
+ "rustix",
+ "serde",
+ "tempfile",
+ "thiserror",
+ "wasm-encoder 0.263.0",
+ "wasmparser 0.263.0",
+ "wat",
+ "wit-component 0.264.0",
+ "wit-parser 0.264.0",
+]
+
+[[package]]
+name = "mandrel-workspace"
+version = "0.1.0"
+dependencies = [
+ "cap-fs-ext",
+ "cap-std",
+ "dunce",
+ "kdl",
+ "libc",
+ "rustix",
+ "tempfile",
+ "thiserror",
+]
 
 [[package]]
 name = "maybe-owned"
