@@ -1,5 +1,5 @@
 [package]
-name = "mandrel"
+name = "mandrel-lang"
 description = "Command-line client for the Mandrel language toolchain."
 version.workspace = true
 edition.workspace = true
@@ -9,6 +9,10 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
+
+[[bin]]
+name = "mandrel"
+path = "src/main.rs"
 
 [lints]
 workspace = true

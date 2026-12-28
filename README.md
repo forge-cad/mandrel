@@ -34,7 +34,7 @@ prerequisites for embedding.
 | `mandrel-syntax` | Lossless syntax tree and typed AST generated from a pulsars grammar | Placeholder |
 | `mandrel-rpc` | Shared Cotter interface for workspace inspection | Implemented |
 | `mandrel-daemon` | Per-workspace daemon service using Cotter | Implemented |
-| `mandrel` | CLI client and daemon executable | Implemented |
+| `mandrel-lang` | CLI package providing the `mandrel` client and daemon executable | Implemented |
 
 Future tooling slices add `mandrel-lsp` and `mandrel-mcp` as Cotter clients. The compiler and embedding
 libraries work independently of the daemon and CLI.

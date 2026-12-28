@@ -13,7 +13,7 @@ use mandrel_workspace::Workspace;
 use crate::mandrel_app::MandrelApp;
 
 #[derive(Parser)]
-#[command(version, about = "Work with Mandrel workspaces")]
+#[command(name = "mandrel", version, about = "Work with Mandrel workspaces")]
 struct Cli {
 	#[command(subcommand)]
 	command: Command,
