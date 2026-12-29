@@ -152,6 +152,9 @@ rules for what can be copied, moved, or borrowed are part of the
 `name: Type` entries, and `: Type` after the list declares the result type. The body is a block
 that runs when the function is called. The value of the block is the return value.
 
+Parameter names must be distinct within a function's parameter list. Name resolution reports a
+duplicate at the repeated parameter name in the declaration.
+
 ### Invocation
 
 Invocation uses a generic `Call` trait. Its type arguments describe the parameter tuple for the

@@ -120,6 +120,7 @@ The parser accepts these fixtures. The listed diagnostics are expected during na
 | Fixture | Expected diagnostic | Relevant location |
 | --- | --- | --- |
 | [Block-local name outside its scope](resolution-errors/block-local-name.mndrl) | `x` is unbound after its block closes | `x` at line 2, column 13 |
+| [Duplicate parameter name](resolution-errors/duplicate-parameter-name.mndrl) | Duplicate parameter name `x` | Second `x` at line 1, column 14 |
 
 ## Type errors
 
