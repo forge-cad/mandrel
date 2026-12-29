@@ -5,4 +5,4 @@ inspect-expression (
     width *
     height
 )
-report-s64 $(width * height)
+report-s64 $(width*height)

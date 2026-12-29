@@ -29,6 +29,31 @@ Braces delimit a block, which contains its own command sequence. For example,
 without ending the command that contains it. The same nesting rule keeps a parenthesized expression,
 tuple literal, or bracketed parameter list together.
 
+## Expression syntax
+
+The command grammar passes the contents of `(...)` and `$(...)` to the embedded Pratt parser in
+Pulsars. Operands are identifiers, decimal integers, double-quoted strings, the Boolean literals
+`true` and `false`, and parenthesized subexpressions. Parentheses inside an expression group the
+enclosed subexpression.
+
+Higher precedence binds more tightly. Infix operators associate from left to right, so `a*b*c`
+groups as `(a*b)*c`.
+
+| Operator | Precedence | Fixity |
+| --- | --- | --- |
+| `or` | 10 | Infix |
+| `and` | 20 | Infix |
+| `==`, `!=` | 30 | Infix |
+| `<`, `<=`, `>`, `>=` | 35 | Infix |
+| `+`, `-` | 40 | Infix |
+| `*`, `/`, `mod` | 50 | Infix |
+| `not` | 60 | Prefix |
+| `-` | 65 | Prefix |
+
+Newlines inside parentheses are trivia. Word operators are recognized as whole words. Symbolic
+operators may touch their operands when the tokens remain distinct, as in `width*height`.
+For subtraction between `a` and `b`, write `a - b`. `a-b` is a single identifier.
+
 ## Evaluation
 
 Commands run in source order when their enclosing sequence runs. A parenthesized expression or

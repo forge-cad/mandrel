@@ -4,6 +4,9 @@ These fixtures accompany the [Mandrel language reference](../../docs/language.md
 shapes describe how source is grouped for the parser. The expected values describe what later
 compiler tests should observe when running the forms.
 
+Use `parser-only/` to check syntax and tree shape. The fixtures in `valid/` also have expected
+name resolution, type checking, or execution behavior.
+
 ## Fixture bindings
 
 The harness supplies these observation hooks. Each returns `Unit`.
@@ -20,13 +23,25 @@ The harness supplies these observation hooks. Each returns `Unit`.
 For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accept-map` with one
 `Map[Symbol S64]` parameter, and `accept-multimap` with one `MultiMap[Symbol S64]` parameter.
 
-## Accepted forms
+## Parser-only forms
+
+| Fixture | Expected shape |
+| --- | --- |
+| [Command call](parser-only/command.mndrl) | One command with head `distance` and two positional names, `a` and `b`. The preceding comment is trivia. |
+| [Operator precedence](parser-only/operator-precedence.mndrl) | Three commands headed by `inspect-expression`, each with one deferred argument. See the grouping below. |
+
+| Expression | Expected grouping |
+| --- | --- |
+| `1+width*height*2` | `1 + ((width * height) * 2)` |
+| `(2+3)*4` | `(2 + 3) * 4` |
+| `not a or b and c==d<e+f*g` | `(not a) or (b and (c == (d < (e + (f * g)))))` |
+
+## Compiler-valid forms
 
 | Fixture | Expected shape or behavior |
 | --- | --- |
-| [Command call](valid/command.mndrl) | One command with head `distance` and two positional names, `a` and `b`. The preceding comment is trivia. |
 | [Integer default](valid/integer-default.mndrl) | The binding `count` has type `S64`. Its initializer has no expected type or later use to constrain inference. |
-| [Expression arguments](valid/expressions.mndrl) | The multiline multiplication is one deferred argument to `inspect-expression`. Its visible structure is `*` with symbolic children `width` and `height` in that order. Inspection leaves it unevaluated. The next command is `report-s64`, which receives `42`. |
+| [Expression arguments](valid/expressions.mndrl) | The multiline multiplication is one deferred argument to `inspect-expression`. Its visible structure is `*` with symbolic children `width` and `height` in that order. Inspection leaves it unevaluated. The next command, `report-s64`, receives `42` from `$(width*height)`. |
 | [Block arguments](valid/blocks.mndrl) | `inspect-block` inspects a deferred block. Later calls observe source order within a block and across explicitly evaluated arguments. See the [expected trace](#block-execution-trace). |
 | [Empty blocks](valid/empty-blocks.mndrl) | `inspect-empty-block` sees a deferred block with zero commands. `report-unit` receives the sole value of type `Unit` from `${}`. |
 | [Block bindings](valid/block-bindings.mndrl) | `report-unit` receives `Unit` from the block ending in `let x 1`. The initializer `$(y * 2)` reads the outer `y` of `3`. The first `report-s64` receives `6` from the inner `y`, and the second receives `3` from the outer `y` after the block closes. |
@@ -72,6 +87,7 @@ point to the end of input and use the listed location to identify the opening de
 | Fixture | Expected diagnostic | Relevant location |
 | --- | --- | --- |
 | [Unclosed expression](invalid/unclosed-expression.mndrl) | Unclosed parenthesized expression | Opening `(` at line 1, column 8 |
+| [Missing expression operand](invalid/missing-expression-operand.mndrl) | Expected an operand after `*` | Closing `)` at line 1, column 16 |
 | [Unclosed block](invalid/unclosed-block.mndrl) | Unclosed brace-delimited block | Opening `{` at line 1, column 8 |
 | [Separated evaluation marker](invalid/separated-evaluation-marker.mndrl) | Evaluation marker separated from its opening delimiter | `$` at line 1, column 8 |
 
