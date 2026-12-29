@@ -1,3 +1,4 @@
 inspect-expression (1+width*height*2)
 inspect-expression ((2+3)*4)
 inspect-expression (not a or b and c==d<e+f*g)
+inspect-expression (not - 1)

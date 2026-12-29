@@ -13,7 +13,7 @@ The harness supplies these observation hooks. Each returns `Unit`.
 
 | Hook | Parameters |
 | --- | --- |
-| `inspect-expression` | One deferred expression with an `S64` result |
+| `inspect-expression` | One deferred expression sequence |
 | `inspect-block` | One deferred block with an `S64` result |
 | `inspect-empty-block` | One deferred block with a `Unit` result |
 | `report-s64` | One `S64` |
@@ -28,27 +28,23 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | Fixture | Expected shape |
 | --- | --- |
 | [Command call](parser-only/command.mndrl) | One command with head `distance` and two positional names, `a` and `b`. The preceding comment is trivia. |
-| [Operator precedence](parser-only/operator-precedence.mndrl) | Three commands headed by `inspect-expression`, each with one deferred argument. See the grouping below. |
-
-| Expression | Expected grouping |
-| --- | --- |
-| `1+width*height*2` | `1 + ((width * height) * 2)` |
-| `(2+3)*4` | `(2 + 3) * 4` |
-| `not a or b and c==d<e+f*g` | `(not a) or (b and (c == (d < (e + (f * g)))))` |
+| [Expression sequences](parser-only/expression-sequences.mndrl) | Four `inspect-expression` commands, each with one deferred argument. Each argument preserves its ordered members and explicit parentheses. The last contains the sequence `not`, `-`, `1`. |
 
 ## Compiler-valid forms
 
 | Fixture | Expected shape or behavior |
 | --- | --- |
 | [Integer default](valid/integer-default.mndrl) | The binding `count` has type `S64`. Its initializer has no expected type or later use to constrain inference. |
-| [Expression arguments](valid/expressions.mndrl) | The multiline multiplication is one deferred argument to `inspect-expression`. Its visible structure is `*` with symbolic children `width` and `height` in that order. Inspection leaves it unevaluated. The next command, `report-s64`, receives `42` from `$(width*height)`. |
+| [Expression arguments](valid/expressions.mndrl) | The multiline multiplication is one deferred argument to `inspect-expression`, which sees the sequence `width`, `*`, `height`. The next command, `report-s64`, receives `42` from evaluation-time compilation and execution of `$(width*height)`. |
 | [Prelude shadowing](valid/prelude-shadowing.mndrl) | `$(true)` resolves to the local `S64` binding and reports `6`. Calling `message` invokes the local `and` binding as a lone command and returns its `String` value, `"Hello World!"`. |
+| [Shadowed prefix operator](valid/not-as-value.mndrl) | With `not` bound to the `S64` value `6`, the compiler groups `$(not - 1)` as subtraction and `report-s64` receives `5`. |
 | [Block arguments](valid/blocks.mndrl) | `inspect-block` inspects a deferred block. Later calls observe source order within a block and across explicitly evaluated arguments. See the [expected trace](#block-execution-trace). |
 | [Empty blocks](valid/empty-blocks.mndrl) | `inspect-empty-block` sees a deferred block with zero commands. `report-unit` receives the sole value of type `Unit` from `${}`. |
 | [Block bindings](valid/block-bindings.mndrl) | `report-unit` receives `Unit` from the block ending in `let x 1`. The initializer `$(y * 2)` reads the outer `y` of `3`. The first `report-s64` receives `6` from the inner `y`, and the second receives `3` from the outer `y` after the block closes. |
 | [Deferred local binding](valid/deferred-local-binding.mndrl) | `$x` resolves to the block-local `S64` binding, which shadows the outer `String` binding. `inspect-block` receives a deferred block with an `S64` result. |
 | [Function result](valid/function-result.mndrl) | A function with one typed parameter and a final binding-value form. The nested call binds `title` to `"Fixture title"`. |
 | [Invocation](valid/invocation.mndrl) | The body of `identity` invokes the value binding `x` with an empty argument tuple and yields `6`. The lone `seven` inside `${ seven }` invokes the zero-argument function and yields `7`. |
+| [Labeled arguments](valid/named-arguments.mndrl) | All three calls to `encode-pair` bind `first` to `3` and `second` to `4`. The calls use positional arguments, a positional argument followed by a label, and labels in reverse declaration order. Each reports `34`. The reversed call records `second`, `first`, then `report-s64(34)`. |
 | [Result annotation](valid/result-annotation.mndrl) | The function parameter list has one labeled entry, `value`. Its annotation and the function result each apply `Result` to `String` first and `S64` second, using brackets adjacent to the type name. |
 | [Typed error result](valid/result-error.mndrl) | `reject-label` type-checks with a `Result[S64 String]` return type. Calling it with `"Label rejected"` returns `err` with that string as its payload. |
 | [Tuples and collections](valid/tuples.mndrl) | All eight bracket literals preserve member order and labels. The four bindings receive a positional tuple, a labeled tuple, a mixed tuple, and an empty tuple. `accept-list` receives one multiline bracket argument containing `6` and `7` in order. The next command, `accept-map`, receives a map with `width` bound to `6` and `height` bound to `7`. The final two calls receive an empty list and an empty map. |
@@ -81,6 +77,18 @@ right
 report-two(1, 2)
 ```
 
+## Evaluation-time grouping
+
+When compiling the sequences below, supply `S64` bindings for `width`, `height`, `d`, `e`, `f`,
+and `g`, and `Bool` bindings for `a`, `b`, and `c`. Use the prelude operator bindings. The parser
+preserves the sequence and explicit groups, then evaluation-time compilation determines the tree.
+
+| Sequence | Grouping at evaluation |
+| --- | --- |
+| `1+width*height*2` | `1 + ((width * height) * 2)` |
+| `(2+3)*4` | `(2 + 3) * 4` |
+| `not a or b and c==d<e+f*g` | `(not a) or (b and (c == (d < (e + (f * g)))))` |
+
 ## Syntax errors
 
 Locations below are one-based line and column numbers. An unclosed-delimiter diagnostic can
@@ -107,13 +115,22 @@ The parser accepts these fixtures. The listed diagnostics are expected during ty
 
 | Fixture | Expected diagnostic | Relevant location |
 | --- | --- | --- |
-| [Non-operator binding in an infix expression](type-errors/non-operator-binding.mndrl) | Infix `and` requires an `Operator`, and the local binding has type `String` | `and` at line 2, column 19 |
 | [Argument supplied to a value binding](type-errors/value-call-with-argument.mndrl) | The `S64` binding accepts an empty argument tuple, and the call supplies one argument | `x` at line 2, column 1 |
 | [Mixed literal in map context](type-errors/mixed-tuple-as-map.mndrl) | A map literal needs a label for every member | `7` at line 1, column 22 |
 | [Mixed literal in list context](type-errors/mixed-tuple-as-list.mndrl) | A list literal needs exclusively positional members | `width` at line 1, column 14 |
 | [Mixed tuple value in map context](type-errors/mixed-tuple-value-as-map.mndrl) | The tuple value cannot coerce to a map because it contains a positional member | `mixed` at line 2, column 12 |
 | [Duplicate label in map context](type-errors/duplicate-label-literal-as-map.mndrl) | A map requires distinct labels | Second `width` at line 1, column 22 |
 | [Duplicate label during map coercion](type-errors/duplicate-label-tuple-as-map.mndrl) | The tuple value cannot coerce to a map because `width` appears twice | `repeated` at line 2, column 12 |
+
+## Evaluation-time compilation errors
+
+The parser accepts these sequences. The compiler reports the diagnostic when preparing the
+expression for evaluation, before it executes any operands.
+
+| Fixture | Expected diagnostic | Relevant location |
+| --- | --- | --- |
+| [Non-operator binding in an infix expression](evaluation-errors/non-operator-binding.mndrl) | Infix `and` requires an `Operator`, and the local binding has type `String` | `and` at line 2, column 19 |
+| [Integer operand for prelude `not`](evaluation-errors/not-integer-operand.mndrl) | Prelude `not` groups as `not(-1)` and requires a `Bool` operand | `-` at line 1, column 18 |
 
 ## Future coverage
 

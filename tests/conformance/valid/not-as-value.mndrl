@@ -1,0 +1,2 @@
+let not 6
+report-s64 $(not - 1)

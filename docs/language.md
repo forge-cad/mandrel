@@ -31,12 +31,16 @@ tuple literal, or bracketed parameter list together.
 
 ## Expression syntax
 
-The command grammar passes the contents of `(...)` and `$(...)` to the embedded Pratt parser in
-Pulsars. Operands are identifiers, decimal integers, double-quoted strings, and parenthesized
-subexpressions. Parentheses inside an expression group the enclosed subexpression.
+The command grammar preserves the ordered members of `(...)` and `$(...)`, including explicit
+parentheses and source locations. Members can include identifiers, decimal integers,
+double-quoted strings, operator symbols, and parenthesized subexpressions. The parser reports
+structural errors such as an unclosed group or a missing operand after a trailing `*`.
 
-Higher precedence binds more tightly. Infix operators associate from left to right, so `a*b*c`
-groups as `(a*b)*c`.
+At evaluation time, the compiler uses the form's lexical bindings to identify operators and
+groups the sequence with Pratt precedence. Higher precedence binds more tightly. Infix operators
+associate from left to right, so `a*b*c` groups as `(a*b)*c`. Explicit parentheses group the
+enclosed subexpression. The table gives the precedence and fixity of the symbolic and prelude
+operators.
 
 | Operator | Precedence | Fixity |
 | --- | --- | --- |
@@ -49,7 +53,7 @@ groups as `(a*b)*c`.
 | `not` | 60 | Prefix |
 | `-` | 65 | Prefix |
 
-Newlines inside parentheses are trivia. Word operators are recognized as whole words. Symbolic
+Newlines inside parentheses are trivia. Word operators are written as whole words. Symbolic
 operators may touch their operands when the tokens remain distinct, as in `width*height`.
 For subtraction between `a` and `b`, write `a - b`. `a-b` is a single identifier.
 
@@ -63,11 +67,12 @@ short-circuit conjunction and disjunction, Boolean negation, and numeric remaind
 spellings can be used as identifiers in name positions such as binding declarations and command
 heads.
 
-The Pratt table determines grouping by an operator's spelling and position. Semantic checking
-looks up each word operator lexically and requires an `Operator` binding for that use. After
-`let and "Hello World!"`, a lone `and` command yields the string. `$(true and false)` still
-parses as an infix expression and produces a semantic error at `and` because the binding is a
-`String`.
+When compiling an expression for evaluation, the compiler resolves a word through its lexical
+binding. With the prelude prefix operator `not`, `$(not - 1)` groups as `not(-1)` and fails because
+Boolean negation requires a `Bool`. After `let not 6`, the same sequence groups as subtraction
+and yields `5`. After `let and "Hello World!"`, a lone `and` command yields the string. In
+`$(true and false)`, the infix position requires an `Operator`, so compilation for evaluation
+reports an error at `and`.
 
 ## Evaluation
 
@@ -88,13 +93,11 @@ For example, `inspect-expression (width * height)` passes the deferred expressio
 inspection. `report-s64 $(width * height)` passes its computed value to a command that accepts
 an `S64`.
 
-A deferred form is a structured value with a type distinct from its eventual result type. If
-`width` and `height` are `S64`, inspecting `(width * height)` shows a multiplication with symbolic
-references to `width` and `height` in that order. Evaluating it produces an `S64`. Inspecting
-`{ distance a b }` shows a block with one command, the head `distance`, and the arguments `a`
-and `b` in order. Inspection exposes operators, command heads, literals, and symbolic references
-through the form's ordered children. It leaves the form unevaluated and keeps captured values
-private.
+A deferred form is a structured value. Inspecting `(width * height)` exposes the ordered
+sequence `width`, `*`, `height` before operator grouping. Inspecting `{ distance a b }` shows a
+block with one command, the head `distance`, and the arguments `a` and `b` in order. Inspection
+exposes literals, symbolic references, and explicit groups while leaving the form unevaluated
+and keeping captured values private.
 
 Each reference in a source-written deferred form resolves at its lexical location inside the form.
 For example, `$x` after `let x 1` inside a deferred block refers to the block-local binding. Only
@@ -102,6 +105,14 @@ references to bindings outside the form are subject to capture. Evaluation uses 
 bindings even when the evaluation site has another binding with the same name. The
 [closure and template design](https://github.com/forge-cad/mandrel/issues/18) defines capture
 timing and ownership.
+
+At evaluation time, the embedding's in-memory compiler uses those bindings to group and
+type-check the expression before any operands execute. It checks against the expected result
+type when the context supplies one and infers the result type otherwise. For example,
+`report-s64 $(width*height)` supplies `S64` as the expected result. A running Wasm component
+requests this compilation from the host through a declared interface. The
+[runtime evaluation design](https://github.com/forge-cad/mandrel/issues/28) covers that interface
+and execution limits.
 
 An evaluated block runs its commands in order. A nonempty block yields the value of its final
 form. Evaluating `${}` runs no commands and yields the sole value of type `Unit`. Bare `{}` is
@@ -133,8 +144,13 @@ that runs when the function is called. The value of the block is the return valu
 
 Invocation uses a generic `Call` trait. Its type arguments describe the parameter tuple for the
 call method. A value binding accepts the empty argument tuple and yields its value. A function
-accepts its declared parameter tuple and runs its body, including when that tuple is empty. An
-invocation with an unsupported argument tuple is a semantic error.
+retains its parameter labels in that tuple and runs its body when the supplied arguments match.
+
+A positional argument fills the next parameter in declaration order. Labeled arguments use
+`label: value` after the positional arguments and select parameters by name. Each parameter must
+receive exactly one argument. Unknown labels, duplicate assignments, missing arguments, and extra
+arguments are semantic errors. Argument forms follow the usual evaluation rules in written
+order, then the resulting values are arranged in parameter order for `Call`.
 
 For example, `fn identity [x: S64]: S64 { x }` returns the parameter value, and a lone name bound
 to a zero-argument function invokes it. The trait declaration syntax belongs to the
@@ -151,7 +167,8 @@ fn area [width: S64 height: S64]: S64 { $(width * height) }
 let measured ${ area 3 4 }
 ```
 
-This call binds `measured` to `12`.
+The call supplies `3` to `width` and `4` to `height`, binding `measured` to `12`.
+Calling `area height: 4 width: 3` supplies the same parameter values.
 
 ## Tuples and collection types
 

@@ -87,6 +87,10 @@ Two tiers are supported:
   in-memory sources against a WIT world and run the result. The compiler crates are being built
   library-first with no cotter, tokio or wasmtime dependency.
 
+The planned support for evaluation-time expression compilation uses the same in-memory compiler.
+A running component requests compilation from the embedding through a declared interface.
+[Runtime form evaluation](https://github.com/forge-cad/mandrel/issues/28)
+
 ```rust
 use mandrel_sdk::{Artifact, Runtime};
 
