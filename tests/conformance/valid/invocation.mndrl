@@ -1,0 +1,5 @@
+fn identity [x: S64]: S64 { x }
+fn seven []: S64 { $(7) }
+
+report-s64 ${ identity 6 }
+report-s64 ${ seven }

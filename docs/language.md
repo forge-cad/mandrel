@@ -6,8 +6,8 @@ Their expected syntax and behavior are recorded in the [conformance corpus](../t
 
 ## Commands and blocks
 
-A source file is a sequence of commands. A call starts with the callable name, followed by
-whitespace-separated arguments in source order.
+A source file is a sequence of commands. An invocation starts with a binding name, followed by
+zero or more whitespace-separated arguments in source order.
 
 ```text
 distance a b
@@ -32,9 +32,8 @@ tuple literal, or bracketed parameter list together.
 ## Expression syntax
 
 The command grammar passes the contents of `(...)` and `$(...)` to the embedded Pratt parser in
-Pulsars. Operands are identifiers, decimal integers, double-quoted strings, the Boolean literals
-`true` and `false`, and parenthesized subexpressions. Parentheses inside an expression group the
-enclosed subexpression.
+Pulsars. Operands are identifiers, decimal integers, double-quoted strings, and parenthesized
+subexpressions. Parentheses inside an expression group the enclosed subexpression.
 
 Higher precedence binds more tightly. Infix operators associate from left to right, so `a*b*c`
 groups as `(a*b)*c`.
@@ -53,6 +52,22 @@ groups as `(a*b)*c`.
 Newlines inside parentheses are trivia. Word operators are recognized as whole words. Symbolic
 operators may touch their operands when the tokens remain distinct, as in `width*height`.
 For subtraction between `a` and `b`, write `a - b`. `a-b` is a single identifier.
+
+### Prelude bindings
+
+The prelude supplies `true` and `false` as ordinary `Bool` bindings. A local binding can shadow
+either name, so after `let true 6`, `$(true)` yields `6`.
+
+The prelude supplies `Operator` bindings for `and`, `or`, `not`, and `mod`. The defaults are
+short-circuit conjunction and disjunction, Boolean negation, and numeric remainder. These
+spellings can be used as identifiers in name positions such as binding declarations and command
+heads.
+
+The Pratt table determines grouping by an operator's spelling and position. Semantic checking
+looks up each word operator lexically and requires an `Operator` binding for that use. After
+`let and "Hello World!"`, a lone `and` command yields the string. `$(true and false)` still
+parses as an infix expression and produces a semantic error at `and` because the binding is a
+`String`.
 
 ## Evaluation
 
@@ -113,6 +128,17 @@ rules for what can be copied, moved, or borrowed are part of the
 `fn` introduces a named function. Its bracketed parameter list contains whitespace-separated
 `name: Type` entries, and `: Type` after the list declares the result type. The body is a block
 that runs when the function is called. The value of the block is the return value.
+
+### Invocation
+
+Invocation uses a generic `Call` trait. Its type arguments describe the parameter tuple for the
+call method. A value binding accepts the empty argument tuple and yields its value. A function
+accepts its declared parameter tuple and runs its body, including when that tuple is empty. An
+invocation with an unsupported argument tuple is a semantic error.
+
+For example, `fn identity [x: S64]: S64 { x }` returns the parameter value, and a lone name bound
+to a zero-argument function invokes it. The trait declaration syntax belongs to the
+[trait design](https://github.com/forge-cad/mandrel/issues/6).
 
 An annotation can name a type such as `String` or apply a generic type as in
 `Result[String String]`. Type arguments reuse the bracket syntax of tuples. The opening bracket

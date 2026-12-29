@@ -42,11 +42,13 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | --- | --- |
 | [Integer default](valid/integer-default.mndrl) | The binding `count` has type `S64`. Its initializer has no expected type or later use to constrain inference. |
 | [Expression arguments](valid/expressions.mndrl) | The multiline multiplication is one deferred argument to `inspect-expression`. Its visible structure is `*` with symbolic children `width` and `height` in that order. Inspection leaves it unevaluated. The next command, `report-s64`, receives `42` from `$(width*height)`. |
+| [Prelude shadowing](valid/prelude-shadowing.mndrl) | `$(true)` resolves to the local `S64` binding and reports `6`. Calling `message` invokes the local `and` binding as a lone command and returns its `String` value, `"Hello World!"`. |
 | [Block arguments](valid/blocks.mndrl) | `inspect-block` inspects a deferred block. Later calls observe source order within a block and across explicitly evaluated arguments. See the [expected trace](#block-execution-trace). |
 | [Empty blocks](valid/empty-blocks.mndrl) | `inspect-empty-block` sees a deferred block with zero commands. `report-unit` receives the sole value of type `Unit` from `${}`. |
 | [Block bindings](valid/block-bindings.mndrl) | `report-unit` receives `Unit` from the block ending in `let x 1`. The initializer `$(y * 2)` reads the outer `y` of `3`. The first `report-s64` receives `6` from the inner `y`, and the second receives `3` from the outer `y` after the block closes. |
 | [Deferred local binding](valid/deferred-local-binding.mndrl) | `$x` resolves to the block-local `S64` binding, which shadows the outer `String` binding. `inspect-block` receives a deferred block with an `S64` result. |
 | [Function result](valid/function-result.mndrl) | A function with one typed parameter and a final binding-value form. The nested call binds `title` to `"Fixture title"`. |
+| [Invocation](valid/invocation.mndrl) | The body of `identity` invokes the value binding `x` with an empty argument tuple and yields `6`. The lone `seven` inside `${ seven }` invokes the zero-argument function and yields `7`. |
 | [Result annotation](valid/result-annotation.mndrl) | The function parameter list has one labeled entry, `value`. Its annotation and the function result each apply `Result` to `String` first and `S64` second, using brackets adjacent to the type name. |
 | [Typed error result](valid/result-error.mndrl) | `reject-label` type-checks with a `Result[S64 String]` return type. Calling it with `"Label rejected"` returns `err` with that string as its payload. |
 | [Tuples and collections](valid/tuples.mndrl) | All eight bracket literals preserve member order and labels. The four bindings receive a positional tuple, a labeled tuple, a mixed tuple, and an empty tuple. `accept-list` receives one multiline bracket argument containing `6` and `7` in order. The next command, `accept-map`, receives a map with `width` bound to `6` and `height` bound to `7`. The final two calls receive an empty list and an empty map. |
@@ -105,6 +107,8 @@ The parser accepts these fixtures. The listed diagnostics are expected during ty
 
 | Fixture | Expected diagnostic | Relevant location |
 | --- | --- | --- |
+| [Non-operator binding in an infix expression](type-errors/non-operator-binding.mndrl) | Infix `and` requires an `Operator`, and the local binding has type `String` | `and` at line 2, column 19 |
+| [Argument supplied to a value binding](type-errors/value-call-with-argument.mndrl) | The `S64` binding accepts an empty argument tuple, and the call supplies one argument | `x` at line 2, column 1 |
 | [Mixed literal in map context](type-errors/mixed-tuple-as-map.mndrl) | A map literal needs a label for every member | `7` at line 1, column 22 |
 | [Mixed literal in list context](type-errors/mixed-tuple-as-list.mndrl) | A list literal needs exclusively positional members | `width` at line 1, column 14 |
 | [Mixed tuple value in map context](type-errors/mixed-tuple-value-as-map.mndrl) | The tuple value cannot coerce to a map because it contains a positional member | `mixed` at line 2, column 12 |

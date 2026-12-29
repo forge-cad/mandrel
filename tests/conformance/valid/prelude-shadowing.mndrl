@@ -1,0 +1,5 @@
+let true 6
+report-s64 $(true)
+
+let and "Hello World!"
+export fn message []: String { and }
