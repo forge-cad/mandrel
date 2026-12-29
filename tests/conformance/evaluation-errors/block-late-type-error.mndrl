@@ -1,0 +1,4 @@
+report-unit ${
+    trace-value "first" 1
+    report-s64 "wrong"
+}

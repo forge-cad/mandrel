@@ -93,11 +93,13 @@ For example, `inspect-expression (width * height)` passes the deferred expressio
 inspection. `report-s64 $(width * height)` passes its computed value to a command that accepts
 an `S64`.
 
-A deferred form is a structured value. Inspecting `(width * height)` exposes the ordered
-sequence `width`, `*`, `height` before operator grouping. Inspecting `{ distance a b }` shows a
-block with one command, the head `distance`, and the arguments `a` and `b` in order. Inspection
-exposes literals, symbolic references, and explicit groups while leaving the form unevaluated
-and keeping captured values private.
+A deferred expression sequence and a deferred block are distinct types of structured value.
+Inspection accepts the form itself. The compiler establishes the type of its result when
+preparing the form for evaluation. Inspecting `(width * height)` exposes the ordered sequence
+`width`, `*`, `height` before operator grouping. Inspecting `{ distance a b }` shows a block with
+one command, the head `distance`, and the arguments `a` and `b` in order. Inspection exposes
+literals, symbolic references, and explicit groups while leaving the form unevaluated and keeping
+captured values private.
 
 Each reference in a source-written deferred form resolves at its lexical location inside the form.
 For example, `$x` after `let x 1` inside a deferred block refers to the block-local binding. Only
@@ -106,17 +108,21 @@ bindings even when the evaluation site has another binding with the same name. T
 [closure and template design](https://github.com/forge-cad/mandrel/issues/18) defines capture
 timing and ownership.
 
-At evaluation time, the embedding's in-memory compiler uses those bindings to group and
-type-check the expression before any operands execute. It checks against the expected result
+At evaluation time, the embedding's in-memory compiler uses those bindings to group expressions
+and type-check the form before execution. It checks against the expected result
 type when the context supplies one and infers the result type otherwise. For example,
 `report-s64 $(width*height)` supplies `S64` as the expected result. A running Wasm component
 requests this compilation from the host through a declared interface. The
 [runtime evaluation design](https://github.com/forge-cad/mandrel/issues/28) covers that interface
 and execution limits.
 
-An evaluated block runs its commands in order. A nonempty block yields the value of its final
-form. Evaluating `${}` runs no commands and yields the sole value of type `Unit`. Bare `{}` is
-an inspectable block with zero commands.
+For `${...}`, the compiler checks the entire block before any command runs. If checking fails,
+evaluation reports the diagnostic and the block executes no commands. A bare block passed as data
+is checked when it is requested for evaluation.
+
+After successful checking, a block runs its commands in order. A nonempty block yields the value
+of its final form. Evaluating `${}` runs no commands and yields the sole value of type `Unit`.
+Bare `{}` is an inspectable block with zero commands.
 
 Braces are also the delimiters for a nested command whose result is needed by its caller, as in
 `report-s64 ${ distance a b }` when `distance` returns an `S64`. A standalone value form such as

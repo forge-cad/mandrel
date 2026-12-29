@@ -14,11 +14,15 @@ The harness supplies these observation hooks. Each returns `Unit`.
 | Hook | Parameters |
 | --- | --- |
 | `inspect-expression` | One deferred expression sequence |
-| `inspect-block` | One deferred block with an `S64` result |
-| `inspect-empty-block` | One deferred block with a `Unit` result |
+| `inspect-block` | One deferred block |
+| `inspect-empty-block` | One deferred block |
 | `report-s64` | One `S64` |
 | `report-unit` | One `Unit` |
 | `report-two` | Two `S64` values |
+
+Both block inspectors accept the same deferred block type. `inspect-empty-block` checks that
+the command list is empty. The inspector receives the form before the compiler establishes its
+evaluation result type.
 
 For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accept-map` with one
 `Map[Symbol S64]` parameter, and `accept-multimap` with one `MultiMap[Symbol S64]` parameter.
@@ -39,9 +43,10 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | [Prelude shadowing](valid/prelude-shadowing.mndrl) | `$(true)` resolves to the local `S64` binding and reports `6`. Calling `message` invokes the local `and` binding as a lone command and returns its `String` value, `"Hello World!"`. |
 | [Shadowed prefix operator](valid/not-as-value.mndrl) | With `not` bound to the `S64` value `6`, the compiler groups `$(not - 1)` as subtraction and `report-s64` receives `5`. |
 | [Block arguments](valid/blocks.mndrl) | `inspect-block` inspects a deferred block. Later calls observe source order within a block and across explicitly evaluated arguments. See the [expected trace](#block-execution-trace). |
+| [Inspect an unchecked block](valid/inspect-unchecked-block.mndrl) | `inspect-block` sees `trace-value "first" 1` followed by `report-s64 "wrong"`. Inspection succeeds and the event log stays empty. |
 | [Empty blocks](valid/empty-blocks.mndrl) | `inspect-empty-block` sees a deferred block with zero commands. `report-unit` receives the sole value of type `Unit` from `${}`. |
 | [Block bindings](valid/block-bindings.mndrl) | `report-unit` receives `Unit` from the block ending in `let x 1`. The initializer `$(y * 2)` reads the outer `y` of `3`. The first `report-s64` receives `6` from the inner `y`, and the second receives `3` from the outer `y` after the block closes. |
-| [Deferred local binding](valid/deferred-local-binding.mndrl) | `$x` resolves to the block-local `S64` binding, which shadows the outer `String` binding. `inspect-block` receives a deferred block with an `S64` result. |
+| [Deferred local binding](valid/deferred-local-binding.mndrl) | `$x` in the deferred block resolves to the block-local `S64` binding, which shadows the outer `String` binding. `inspect-block` receives the deferred block. |
 | [Function result](valid/function-result.mndrl) | A function with one typed parameter and a final binding-value form. The nested call binds `title` to `"Fixture title"`. |
 | [Invocation](valid/invocation.mndrl) | The body of `identity` invokes the value binding `x` with an empty argument tuple and yields `6`. The lone `seven` inside `${ seven }` invokes the zero-argument function and yields `7`. |
 | [Labeled arguments](valid/named-arguments.mndrl) | All three calls to `encode-pair` bind `first` to `3` and `second` to `4`. The calls use positional arguments, a positional argument followed by a label, and labels in reverse declaration order. Each reports `34`. The reversed call records `second`, `first`, then `report-s64(34)`. |
@@ -124,13 +129,14 @@ The parser accepts these fixtures. The listed diagnostics are expected during ty
 
 ## Evaluation-time compilation errors
 
-The parser accepts these sequences. The compiler reports the diagnostic when preparing the
-expression for evaluation, before it executes any operands.
+The parser accepts these forms. The compiler reports the diagnostic when preparing the form for
+evaluation, before any expression operand or block command executes.
 
 | Fixture | Expected diagnostic | Relevant location |
 | --- | --- | --- |
 | [Non-operator binding in an infix expression](evaluation-errors/non-operator-binding.mndrl) | Infix `and` requires an `Operator`, and the local binding has type `String` | `and` at line 2, column 19 |
 | [Integer operand for prelude `not`](evaluation-errors/not-integer-operand.mndrl) | Prelude `not` groups as `not(-1)` and requires a `Bool` operand | `-` at line 1, column 18 |
+| [Type error in a later block command](evaluation-errors/block-late-type-error.mndrl) | `report-s64` requires an `S64` argument. The event log stays empty and `report-unit` receives no value. | `"wrong"` at line 3, column 16 |
 
 ## Future coverage
 
