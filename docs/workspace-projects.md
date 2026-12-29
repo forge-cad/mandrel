@@ -57,8 +57,12 @@ project "example:labels" version="0.3.0" {
 ## Project identity and dependencies
 
 Each `project` takes a `namespace:name` identifier and a semantic version. The identifier uses
-WIT package naming rules and must be unique among the workspace members. A standalone project
-uses the same `project` declaration in its own manifest.
+WIT package naming rules. Check that identifiers are unique among workspace members before
+resolving dependencies. Compare the namespace and name separately using Component Model name
+equality, which ignores hyphens and ASCII case. For example, `example:label-provider` and
+`example:labelprovider` conflict regardless of version. Report both declared identifiers and
+their manifests. Dependency references and generated WIT use the declared spelling. A standalone
+project uses the same `project` declaration in its own manifest.
 
 ### Workspace membership
 
@@ -98,11 +102,22 @@ Resolved roots in one project must be disjoint. Report nested roots and aliases 
 with both configured paths. Also report aliases that assign multiple module names to the same
 workspace source.
 
+A directory with a `project` declaration in `mandrel.kdl` establishes a project boundary,
+whether or not it is a workspace member. A project is invalid if one of its resolved source roots
+contains a nested project directory, equals that directory, or lies below it. Identify the
+configured `src` and the nested project's manifest. For example, `src "src"` in
+`tools/mandrel.kdl` is invalid if `tools/src/labels/mandrel.kdl` declares a project. Both can
+build when `tools` uses `src "src/tooling"` and the `labels` project uses `src "src"` relative
+to its own manifest.
+
 Recursively inventory the `.mndrl` files under the project's roots. Scan real subdirectories and
 skip directory symlinks encountered in the walk. Resolve configured roots and `.mndrl` file
 symlinks through the confinement and alias checks. If `src/alias` links to `src/nested` and
 `src/loop` links to `src`, a scan of `src` inventories `src/nested/item.mndrl` once as `nested/item`.
 
+Each inventoried path must resolve to a source owned by the project being built. The closest
+ancestor directory with a `project` declaration owns the resolved path. Apply this check to file
+aliases and candidate overlays. Report a cross-project path with the other project's manifest.
 Include `.mndrl` drafts with an overlay and no disk file when their resolved paths are under a
 configured root. An overlay on a discovered file supplies the text for the existing module
 identity. For example, an unsaved overlay at `labels/src/helper.mndrl` adds the `helper` module
@@ -224,7 +239,8 @@ project dependency resolution. Component declaration syntax and interface checki
 | --- | --- |
 | A member lacks a project manifest, or its directory escapes the workspace | The member path and the cause |
 | A member path crosses an intervening workspace boundary | The member path and both workspace manifests |
-| Two member paths resolve to the same directory, or two members declare the same project identifier | Both member paths |
+| Two member paths resolve to the same directory | Both member paths |
+| Two member project identifiers compare equal under Component Model name equality | Both declared identifiers and their manifests |
 | A project has a missing or invalid name or version, or has no source roots | The manifest and affected field |
 | The same dependency name appears twice in a manifest | Both declarations |
 | A standalone project uses `workspace=#true` | The dependency and the missing workspace membership |
@@ -233,6 +249,8 @@ project dependency resolution. Component declaration syntax and interface checki
 | A required external WIT definition is unavailable | The requested WIT package and version |
 | Project dependencies form a cycle | The chain of project names that closes the cycle |
 | A root is missing, unusable, or resolves outside its project | The configured `src` path and the cause |
+| A root contains or lies inside another project | The configured `src` path and the other project's manifest |
+| A file alias or an overlay candidate resolves into another project | The source path and the other project's manifest |
 | Roots overlap, or paths alias the same source under different module names | Both conflicting paths |
 | An inventoried source or a prefix contains an invalid module name segment | The source path or prefix and invalid segment |
 | Two source files produce the same logical module name | The module name and conflicting paths in stable order |
