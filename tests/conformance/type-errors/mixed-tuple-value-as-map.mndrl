@@ -1,0 +1,2 @@
+let mixed [width: 6 7]
+accept-map mixed

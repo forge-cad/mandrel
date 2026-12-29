@@ -1,0 +1,5 @@
+fn identity [value: String]: String {
+    $value
+}
+
+let title ${ identity "Fixture title" }

@@ -1,0 +1,8 @@
+let width 6
+let height 7
+
+inspect-expression (
+    width *
+    height
+)
+report-s64 $(width*height)

@@ -1,0 +1,3 @@
+fn forward [value: Result[String S64]]: Result[String S64] {
+    $value
+}

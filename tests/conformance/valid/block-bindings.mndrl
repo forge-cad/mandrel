@@ -1,0 +1,7 @@
+report-unit ${ let x 1 }
+let y 3
+report-s64 ${
+    let y $(y * 2)
+    $y
+}
+report-s64 $y

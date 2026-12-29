@@ -1,0 +1,5 @@
+inspect-expression (1+width*height*2)
+inspect-expression ((2+3)*4)
+inspect-expression (!a||b&&c==d<e+f%g)
+inspect-expression (a!=!b)
+inspect-expression (! - 1)

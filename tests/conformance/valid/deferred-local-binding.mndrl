@@ -1,0 +1,5 @@
+let x "outer"
+inspect-block {
+    let x 1
+    $x
+}

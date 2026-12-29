@@ -1,0 +1,7 @@
+fn encode-pair [first: S64 second: S64]: S64 { $(first * 10 + second) }
+
+report-s64 ${ encode-pair 3 4 }
+report-s64 ${ encode-pair 3 second: 4 }
+report-s64 ${
+    encode-pair second: ${ trace-value "second" 4 } first: ${ trace-value "first" 3 }
+}

@@ -9,6 +9,9 @@ through `mandrel-runtime`, compile scripts from source through the compiler libr
 `mandrel-sdk` facade for both. The daemon and CLI are clients of the same libraries, not
 prerequisites for embedding.
 
+Read about command syntax, evaluation, and source examples in the
+[language reference](https://github.com/forge-cad/mandrel/blob/main/docs/language.md).
+
 ## Status
 
 - implemented: `mandrel-workspace`, `mandrel-wit`, `mandrel-artifact`, `mandrel-runtime`, `mandrel-sdk`;
@@ -83,6 +86,10 @@ Two tiers are supported:
 - **Full toolchain**: depend on `mandrel-sdk` (or `mandrel-compiler` + `mandrel-runtime`) to compile
   in-memory sources against a WIT world and run the result. The compiler crates are being built
   library-first with no cotter, tokio or wasmtime dependency.
+
+The planned support for evaluation-time expression compilation uses the same in-memory compiler.
+A running component requests compilation from the embedding through a declared interface.
+[Runtime form evaluation](https://github.com/forge-cad/mandrel/issues/28)
 
 ```rust
 use mandrel_sdk::{Artifact, Runtime};
