@@ -54,12 +54,13 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | [Typed error result](valid/result-error.mndrl) | `reject-label` type-checks with a `Result[S64 String]` return type. Calling it with `"Label rejected"` returns `err` with that string as its payload. |
 | [Tuples and collections](valid/tuples.mndrl) | All eight bracket literals preserve member order and labels. The four bindings receive a positional tuple, a labeled tuple, a mixed tuple, and an empty tuple. `accept-list` receives one multiline bracket argument containing `6` and `7` in order. The next command, `accept-map`, receives a map with `width` bound to `6` and `height` bound to `7`. The final two calls receive an empty list and an empty map. |
 | [Multimaps](valid/multimaps.mndrl) | The `repeated` tuple retains the labels `width`, `height`, `width`, and `width` in order. Direct construction and coercion of `repeated` both give `width` exactly `[7 6 9]` and `height` exactly `[8]`. The last call receives an empty multimap. |
-| [Entry module](valid/module-import/main.mndrl) and [helper module](valid/module-import/labels.mndrl) | `main` imports `choose-label` from `labels` and exports `select-label` with return type `Result[String S64]`. Calling `select-label` with `"Requested label"` returns `ok` containing the helper's `"Label from helper"`. |
+| [Entry module](valid/module-import/main.mndrl) and [helper module](valid/module-import/labels.mndrl) | `main` resolves `choose-label` to the source export from `labels` and exports `select-label` with return type `Result[String S64]`. |
 
-For the two-file case, treat `valid/module-import/` as one source root with an empty prefix and
-`main` as the entry module. The files exercise source-module imports and exports using logical
-module names. Component compilation checks and lowers `${ choose-label $requested-label }` at
-build time. Calling `select-label` makes zero requests to the host compilation interface.
+For the two-file source check, treat `valid/module-import/` as one source root with an empty prefix
+and `main` as the entry module. Lower `${ choose-label $requested-label }` to a direct call to
+`labels/choose-label` with `requested-label` as its argument. The helper's `String` result feeds
+the `ok` constructor. The lowered body of `select-label` contains zero runtime form compilation
+operations.
 
 ### Block execution trace
 
@@ -146,6 +147,7 @@ fixture bindings. Record any calls to `report-unit` as well as the usual trace e
 | [Integer operand for prelude `not`](evaluation-errors/not-integer-operand.mndrl) | Prelude `not` groups as `not(-1)` and requires a `Bool` operand | `-` at line 1, column 18 |
 | [Type error in a later block command](evaluation-errors/block-late-type-error.mndrl) | `report-s64` requires an `S64` argument. The event log stays empty and `report-unit` receives no value. | `"wrong"` at line 3, column 16 |
 | [Type error in a nested evaluated block](evaluation-errors/block-nested-type-error.mndrl) | `report-s64` requires an `S64` argument. Checking the outer block reports the nested failure. The event log stays empty and no call to `report-unit` runs. | `"wrong"` at line 4, column 20 |
+| [Type error in a nested evaluated expression](evaluation-errors/block-nested-expression-error.mndrl) | Prelude `not` groups as `not(-1)` and requires a `Bool` operand. Preparing the outer block reports the expression error. The event log stays empty and no call to `report-unit` runs. | `-` at line 3, column 22 |
 
 ## Future coverage
 

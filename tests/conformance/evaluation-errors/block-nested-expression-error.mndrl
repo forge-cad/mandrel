@@ -1,0 +1,4 @@
+report-unit ${
+    trace-value "first" 1
+    let result $(not - 1)
+}
