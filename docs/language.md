@@ -217,7 +217,8 @@ rules as direct construction. A failed coercion is diagnosed at the argument.
 
 ## Imports and exports
 
-A module-level `import path/item` brings the named item from a source module into scope.
+A module-level `import path/item` brings the named item from a source module in the same project
+into scope.
 In this example, `import labels/choose-label` binds `choose-label` from the `labels` module.
 An `export fn` declaration makes the function available to importers.
 

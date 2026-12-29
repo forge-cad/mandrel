@@ -4,6 +4,11 @@ A Mandrel project has its own `mandrel.kdl` and builds one Wasm component. A wor
 projects and can provide dependency declarations for its members to inherit. An empty KDL v2
 document remains a valid marker for local workspace inspection.
 
+Today, `mandrel workspace info` and `mandrel daemon stop` use the nearest `mandrel.kdl`. In the
+example below, running them from `labels/src` selects the `labels` daemon. Run them from the
+enclosing workspace root to select its daemon. Build membership uses the
+[workspace declaration search](#workspace-membership).
+
 ## Example workspace
 
 ```text
@@ -114,11 +119,15 @@ nonempty prefixes use slash-separated [identifiers](language.md#commands-and-blo
 | `labels/shared/titles.mndrl` | `example:labels` | `titles` |
 | `labels/generated/normalize.mndrl` | `example:labels` | `gen/normalize` |
 
-All inventoried modules enter the project build. Source-module imports still determine how
-modules refer to each other. If two paths in a project produce the same logical name, report
-the name and the conflicting project-relative paths in lexicographic order. Saving a new
-`labels/src/titles.mndrl` or creating it as an unsaved overlay makes `shared/titles.mndrl` and
-`src/titles.mndrl` collide. Reordering `src` nodes produces the same inventory and diagnostics.
+All inventoried modules enter the project build. If two paths in a project produce the same
+logical name, report the name and the conflicting project-relative paths in lexicographic order.
+Saving a new `labels/src/titles.mndrl` or creating it as an unsaved overlay makes
+`shared/titles.mndrl` and `src/titles.mndrl` collide. Reordering `src` nodes produces the same
+inventory and diagnostics.
+
+Source-module imports search only the current project's inventory. For example,
+`import formatter/format-label` in `labels` requires a `formatter` module in `labels`. Calls to
+another project use typed component imports from a declared project dependency.
 
 ## Generated WIT and runtime linking
 
@@ -128,11 +137,13 @@ across the project's modules supply the world's contract. The generated WIT desc
 component emitted by the same build. Ordinary source exports follow the
 [language reference](language.md#imports-and-exports).
 
-Use the name portion of the project identifier for the generated world when it is free among
-the package's other top-level WIT names. On collision, try appending `-world`, then `-world2`,
-`-world3`, and so on. For example, `example:formatter` can export the interface `formatter` with
-the generated world `formatter-world`. If the package also defines `formatter-world`, the
-generated world is `formatter-world2`.
+Try the name portion of the project identifier for the generated world, then append `-world`,
+`-world2`, `-world3`, and so on until a name is free. Compare each candidate against the package's
+other top-level WIT names using Component Model name equality, which ignores hyphens and ASCII
+case. Emit the first available candidate with its original spelling. For example,
+`example:label-provider` skips `label-provider` if the package defines `labelprovider`. It also
+skips `label-provider-world` if the package defines `labelprovider-WORLD`, and uses
+`label-provider-world2` if that is free.
 
 For example, if `formatting` declares a typed export of `formatter`, its generated WIT can contain:
 
@@ -195,6 +206,10 @@ world output {
 ```
 
 The compiler uses the supplied WIT definitions to type-check the import and package the component.
+Each explicit external import in source requires a `wit-dependency` in the project's manifest for
+that package and exact version. Transitive WIT definitions resolve the types used in declared
+interfaces. For example, `wasi:cli/stdout@0.2.12` uses a stream type from `wasi:io`. An explicit
+import of `wasi:io/poll@0.2.12` requires its own `wit-dependency "wasi:io" version="0.2.12"`.
 The host supplies the stdout implementation at runtime.
 [Wasm package tooling](https://github.com/bytecodealliance/wasm-pkg-tools)
 
@@ -214,6 +229,7 @@ project dependency resolution. Component declaration syntax and interface checki
 | The same dependency name appears twice in a manifest | Both declarations |
 | A standalone project uses `workspace=#true` | The dependency and the missing workspace membership |
 | A dependency names an unknown project, requests a different version, or inherits a missing workspace declaration | The dependent project, requested dependency, and cause |
+| An explicit external WIT import lacks a matching `wit-dependency` | The source import and its requested package and version |
 | A required external WIT definition is unavailable | The requested WIT package and version |
 | Project dependencies form a cycle | The chain of project names that closes the cycle |
 | A root is missing, unusable, or resolves outside its project | The configured `src` path and the cause |
