@@ -56,10 +56,12 @@ and `b` in order. Inspection exposes operators, command heads, literals, and sym
 through the form's ordered children. It leaves the form unevaluated and keeps captured values
 private.
 
-A reference in a source-written deferred form keeps the binding from the lexical scope where the
-form is written. Evaluation uses that binding even when the evaluation site has another binding
-with the same name. The [closure and template design](https://github.com/forge-cad/mandrel/issues/18)
-defines capture timing and ownership.
+Each reference in a source-written deferred form resolves at its lexical location inside the form.
+For example, `$x` after `let x 1` inside a deferred block refers to the block-local binding. Only
+references to bindings outside the form are subject to capture. Evaluation uses the resolved
+bindings even when the evaluation site has another binding with the same name. The
+[closure and template design](https://github.com/forge-cad/mandrel/issues/18) defines capture
+timing and ownership.
 
 An evaluated block runs its commands in order. A nonempty block yields the value of its final
 form. Evaluating `${}` runs no commands and yields the sole value of type `Unit`. Bare `{}` is
@@ -151,6 +153,10 @@ The helper provides that string, and `select-label` wraps it in `ok`.
 
 The workspace target specification defines how source roots and their prefixes produce those
 paths. [Workspace target specification](https://github.com/forge-cad/mandrel/issues/5)
+
+How the entry module supplies the exports required by a target's selected WIT world is an open
+design question, including how a declaration binds to a function inside an exported interface.
+[Component type checking](https://github.com/forge-cad/mandrel/issues/11)
 
 ## Open language questions
 
