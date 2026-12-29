@@ -119,13 +119,16 @@ Each inventoried path must resolve to a source owned by the project being built.
 ancestor directory with a `project` declaration owns the resolved path. Apply this check to file
 aliases and candidate overlays. Report a cross-project path with the other project's manifest.
 Include `.mndrl` drafts with an overlay and no disk file when their resolved paths are under a
-configured root. An overlay on a discovered file supplies the text for the existing module
-identity. For example, an unsaved overlay at `labels/src/helper.mndrl` adds the `helper` module
-and participates in the same collision checks as a disk file at that path.
+configured root. For those drafts, use the resolved path relative to the resolved source root
+to form the module name. Use the resolved project-relative path in collision diagnostics.
+An overlay on a discovered file supplies the text for the existing module identity.
 
 Form a logical module name from its root-relative path by dropping `.mndrl` and prepending the
 optional namespace prefix. An omitted prefix is equivalent to `prefix=""`. Module names and
 nonempty prefixes use slash-separated [identifiers](language.md#commands-and-blocks).
+With `src/alias` linking to `src/nested` under an unprefixed `src` root, a draft opened as
+`src/alias/item.mndrl` has the module name `nested/item`. After saving, the disk walk finds
+`src/nested/item.mndrl` with the same module name.
 
 | Source file | Project | Logical module name |
 | --- | --- | --- |
@@ -136,9 +139,10 @@ nonempty prefixes use slash-separated [identifiers](language.md#commands-and-blo
 
 All inventoried modules enter the project build. If two paths in a project produce the same
 logical name, report the name and the conflicting project-relative paths in lexicographic order.
-Saving a new `labels/src/titles.mndrl` or creating it as an unsaved overlay makes
-`shared/titles.mndrl` and `src/titles.mndrl` collide. Reordering `src` nodes produces the same
-inventory and diagnostics.
+If an unprefixed `shared` root also contains `shared/nested/item.mndrl`, report the collision
+for `nested/item` with `shared/nested/item.mndrl` and `src/nested/item.mndrl` before and after
+saving the draft opened through `src/alias`. Reordering `src` nodes produces the same inventory
+and diagnostics.
 
 Source-module imports search only the current project's inventory. For example,
 `import formatter/format-label` in `labels` requires a `formatter` module in `labels`. Calls to
@@ -222,10 +226,13 @@ world output {
 
 The compiler uses the supplied WIT definitions to type-check the import and package the component.
 Each explicit external import in source requires a `wit-dependency` in the project's manifest for
-that package and exact version. Transitive WIT definitions resolve the types used in declared
-interfaces. For example, `wasi:cli/stdout@0.2.12` uses a stream type from `wasi:io`. An explicit
-import of `wasi:io/poll@0.2.12` requires its own `wit-dependency "wasi:io" version="0.2.12"`.
-The host supplies the stdout implementation at runtime.
+that package and exact version. WIT resolution uses transitive package definitions to resolve
+types and can add implicit component imports. The stdout example's component imports
+`wasi:cli/stdout@0.2.12`, `wasi:io/streams@0.2.12`, `wasi:io/poll@0.2.12`, and
+`wasi:io/error@0.2.12`. The host must supply all four interfaces at instantiation.
+The `wasi:cli` dependency supplies the WIT definitions for the implicit `wasi:io` imports.
+An explicit source import of `wasi:io/poll@0.2.12` requires its own
+`wit-dependency "wasi:io" version="0.2.12"`.
 [Wasm package tooling](https://github.com/bytecodealliance/wasm-pkg-tools)
 
 The [module resolver](https://github.com/forge-cad/mandrel/issues/9) implements discovery and
