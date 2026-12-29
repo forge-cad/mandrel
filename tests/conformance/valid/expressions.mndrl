@@ -1,5 +1,5 @@
 let width 6
 let height 7
 
-report (width * height)
-report $(width * height)
+inspect-expression (width * height)
+report-s64 $(width * height)

@@ -1,6 +1,6 @@
-report { trace-value "deferred" 12 }
-report ${ trace-value "single" 12 }
-report ${
+inspect-block { trace-value "deferred" 12 }
+report-s64 ${ trace-value "single" 12 }
+report-s64 ${
     trace-value "first" 6
     trace-value "last" 20
 }

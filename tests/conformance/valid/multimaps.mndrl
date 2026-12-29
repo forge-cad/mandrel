@@ -1,5 +1,5 @@
-let repeated [width: 6 height: 8 width: 7]
+let repeated [width: 7 height: 8 width: 6 width: 9]
 
-accept-multimap [width: 6 height: 8 width: 7]
+accept-multimap [width: 7 height: 8 width: 6 width: 9]
 accept-multimap repeated
 accept-multimap []

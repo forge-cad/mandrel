@@ -42,8 +42,9 @@ invoking the callee.
 | `{ distance a b }` | A deferred block containing a single command |
 | `${ distance a b }` | The return value of the `distance` call |
 
-For example, `report (width * height)` passes the deferred expression, and
-`report $(width * height)` passes its computed value.
+For example, `inspect-expression (width * height)` passes the deferred expression for
+inspection. `report-s64 $(width * height)` passes its computed value to a command that accepts
+an `S64`.
 
 A deferred form is a structured value with a type distinct from its eventual result type. If
 `width` and `height` are `S64`, inspecting `(width * height)` shows a multiplication with symbolic
@@ -58,8 +59,8 @@ form. Evaluating `${}` runs no commands and yields the sole value of type `Unit`
 an inspectable block with zero commands.
 
 Braces are also the delimiters for a nested command whose result is needed by its caller, as in
-`report ${ distance a b }`. A standalone value form such as `$(width * height)` yields its value
-when it runs in a block.
+`report-s64 ${ distance a b }` when `distance` returns an `S64`. A standalone value form such as
+`$(width * height)` yields its value when it runs in a block.
 
 ## Bindings and functions
 
@@ -103,8 +104,8 @@ members to be positional and each value to fit `T`. A `Map[Symbol V]` requires a
 labeled with distinct labels and each value to fit `V`. Each label becomes a symbol key.
 A `MultiMap[Symbol V]` requires a label for every member and each value to fit `V`. It groups
 members by label and keeps their values in tuple order within each key. For example,
-`[width: 6 height: 8 width: 7]` in a `MultiMap[Symbol S64]` context gives `width` the values
-`[6 7]` and `height` the values `[8]`. In any of these contexts, `[]` constructs the empty
+`[width: 7 height: 8 width: 6 width: 9]` in a `MultiMap[Symbol S64]` context gives `width` the
+values `[7 6 9]` and `height` the values `[8]`. In any of these contexts, `[]` constructs the empty
 collection of the declared type. The parser preserves the order and labels of all tuple members,
 including repeated labels.
 
