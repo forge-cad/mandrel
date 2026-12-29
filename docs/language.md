@@ -141,7 +141,7 @@ An `export fn` declaration makes the function available to importers.
 ```text
 import labels/choose-label
 
-export fn select-label [requested-label: String]: Result[String String] {
+export fn select-label [requested-label: String]: Result[String S64] {
     ok ${ choose-label $requested-label }
 }
 ```
