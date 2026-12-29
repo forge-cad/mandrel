@@ -1,0 +1,8 @@
+fn area [width: S64 height: S64]: S64 { $(width * height) }
+
+report { area 3 4 }
+report ${ area 3 4 }
+report ${
+    area 2 3
+    area 4 5
+}

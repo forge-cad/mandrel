@@ -1,0 +1,5 @@
+import titles/choose-title
+
+export fn propose-title [requested-title: String]: String {
+    ${ choose-title requested-title }
+}

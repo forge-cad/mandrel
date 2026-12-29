@@ -1,0 +1,5 @@
+let width 6
+let height 7
+
+report (width * height)
+report $(width * height)

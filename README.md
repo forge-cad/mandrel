@@ -9,6 +9,8 @@ through `mandrel-runtime`, compile scripts from source through the compiler libr
 `mandrel-sdk` facade for both. The daemon and CLI are clients of the same libraries, not
 prerequisites for embedding.
 
+Read about command syntax, evaluation, and source examples in the [language reference](docs/language.md).
+
 ## Status
 
 - implemented: `mandrel-workspace`, `mandrel-wit`, `mandrel-artifact`, `mandrel-runtime`, `mandrel-sdk`;

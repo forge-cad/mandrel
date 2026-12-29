@@ -1,0 +1,135 @@
+# Mandrel language reference
+
+This reference specifies the source forms used by the first multi-file component examples and the
+conformance cases for deferred forms and tuples.
+Their expected syntax and behavior are recorded in the [conformance corpus](../tests/conformance/README.md).
+
+## Commands and blocks
+
+A source file is a sequence of commands. A call starts with the callable name, followed by
+whitespace-separated arguments in source order.
+
+```text
+distance a b
+```
+
+An identifier in this subset starts with an ASCII letter or underscore. It may contain letters,
+digits, underscores, and hyphens between identifier characters. Names are case-sensitive.
+Decimal integers and double-quoted strings are literal values. A string such as `"Project title"`
+is one argument.
+
+A newline ends a command at the current nesting level. A closing brace ends any pending command
+in its block, and end of file ends the final command at the source root. Blank lines are trivia.
+Outside a string, `#` starts a comment that runs to the end of the line.
+
+Braces delimit a block, which contains its own command sequence. For example,
+`{ distance a b }` contains one command. Newlines can separate multiple commands inside the block
+without ending the command that contains it. The same nesting rule keeps a parenthesized expression,
+tuple literal, or bracketed parameter list together.
+
+## Evaluation
+
+Commands run in source order when their enclosing sequence runs. A parenthesized expression or
+brace-delimited block in an argument position is passed as a deferred form. Prefix it with
+`$` to evaluate the form before passing its result. The marker and the opening delimiter must
+touch.
+
+| Argument | What the receiving command gets |
+| --- | --- |
+| `(width * height)` | A deferred expression containing the multiplication |
+| `$(width * height)` | The result of multiplying the current values of `width` and `height` |
+| `{ distance a b }` | A deferred block containing a single command |
+| `${ distance a b }` | The return value of the `distance` call |
+
+For example, `report (width * height)` passes the deferred expression, and
+`report $(width * height)` passes its computed value.
+
+A deferred form is a structured value with a type distinct from its eventual result type. If
+`width` and `height` are `S64`, inspecting `(width * height)` shows a multiplication with symbolic
+references to `width` and `height` in that order. Evaluating it produces an `S64`. Inspecting
+`{ distance a b }` shows a block with one command, the head `distance`, and the arguments `a`
+and `b` in order. Inspection exposes operators, command heads, literals, and symbolic references
+through the form's ordered children. It leaves the form unevaluated and keeps captured values
+private.
+
+An evaluated block runs its commands in order and yields the value of its final form. Braces
+are also the delimiters for a nested command whose result is needed by its caller, as in
+`report ${ distance a b }`. A standalone value form such as `$(width * height)` yields its value
+when it runs in a block.
+
+## Bindings and functions
+
+`let name value` introduces an immutable binding. A bare name can refer to an in-scope binding
+in the surrounding form. `$name` explicitly takes the binding's value. The rules for what can
+be copied, moved, or borrowed are part of the [trait and ownership design](https://github.com/forge-cad/mandrel/issues/6).
+
+`fn` introduces a named function. Its bracketed parameter list contains whitespace-separated
+`name: Type` entries, and `: Type` after the list declares the result type. The body is a block
+that runs when the function is called. The final form yields the return value.
+
+An annotation can name a type such as `String` or apply a generic type as in
+`Result[String String]`. Type arguments reuse the bracket syntax of tuples. The opening bracket
+touches the type name, and the bracketed members are read as type arguments in source order.
+
+```text
+fn area [width: S64 height: S64]: S64 { $(width * height) }
+let measured ${ area 3 4 }
+```
+
+This call binds `measured` to `12`.
+
+## Tuples and collection types
+
+In value position, `[ … ]` is a tuple literal. Whitespace and newlines separate members. A member
+can be positional or labeled with `name: value`, with the colon touching its label. A tuple can
+mix the two. Its type records the ordered member types and their labels, where present.
+
+| Literal | Shape without an expected collection type |
+| --- | --- |
+| `[6 7]` | Two positional members |
+| `[width: 6 label: "rib"]` | Two labeled members with different value types |
+| `[width: 6 7]` | A `width` member followed by a positional member |
+| `[]` | An empty tuple |
+
+A declared parameter type can give the literal a collection type directly. A `List[T]` requires all
+members to be positional and each value to fit `T`. A `Map[Symbol V]` requires all members to be
+labeled and each value to fit `V`. Each label becomes a symbol key. In either context, `[]`
+constructs the empty collection of the declared type. The parser preserves member order and labels
+in the same tuple syntax in each case.
+
+For a parameter declared as `Map[Symbol S64]`, `[width: 6 7]` is a type error at the positional
+`7`, which has no key. For a parameter declared as `List[S64]`, the same literal is a type error
+at `width`, which is labeled. If `let mixed [width: 6 7]` has already bound a tuple value, passing
+`mixed` to either parameter requires a coercion. That coercion fails for the same member-shape
+reason and is diagnosed at the argument.
+
+## Imports and exports
+
+A module-level `import path/item` brings the named item from a source module into scope. At the
+component entry module, `import titles/choose-title` binds `choose-title` from the `titles`
+module. An `export fn` declaration makes the function available to importers.
+
+```text
+import titles/choose-title
+
+export fn propose-title [requested-title: String]: String {
+    ${ choose-title requested-title }
+}
+```
+
+The example uses logical module paths within the component.
+[Component entry](../tests/conformance/valid/title-provider/main.mndrl) ·
+[Helper module](../tests/conformance/valid/title-provider/titles.mndrl)
+
+The workspace target specification defines how source roots and their prefixes produce those
+paths. [Workspace target specification](https://github.com/forge-cad/mandrel/issues/5)
+
+## Open language questions
+
+Parameterized templates, import groups and aliases, and advanced binding forms still need design
+decisions. The first parser uses the source forms and expected syntax recorded here.
+[Parser issue](https://github.com/forge-cad/mandrel/issues/7)
+
+Generic parameter declarations could reuse `name: …` for bounds. For example, `T: Copy` would
+name the type parameter `T` and require its type argument to satisfy `Copy`. The declaration
+syntax is part of the design for [trait bounds and generic calls](https://github.com/forge-cad/mandrel/issues/17).
