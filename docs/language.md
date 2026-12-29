@@ -70,6 +70,8 @@ that runs when the function is called. The final form yields the return value.
 An annotation can name a type such as `String` or apply a generic type as in
 `Result[String String]`. Type arguments reuse the bracket syntax of tuples. The opening bracket
 touches the type name, and the bracketed members are read as type arguments in source order.
+In a function body returning `Result[T E]`, `ok value` constructs the success case with
+a payload of type `T`.
 
 ```text
 fn area [width: S64 height: S64]: S64 { $(width * height) }
@@ -89,19 +91,24 @@ mix the two. Its type records the ordered member types and their labels, where p
 | `[6 7]` | Two positional members |
 | `[width: 6 label: "rib"]` | Two labeled members with different value types |
 | `[width: 6 7]` | A `width` member followed by a positional member |
+| `[width: 6 width: 7]` | Two members labeled `width`, in source order |
 | `[]` | An empty tuple |
 
 A declared parameter type can give the literal a collection type directly. A `List[T]` requires all
 members to be positional and each value to fit `T`. A `Map[Symbol V]` requires all members to be
-labeled and each value to fit `V`. Each label becomes a symbol key. In either context, `[]`
-constructs the empty collection of the declared type. The parser preserves member order and labels
-in the same tuple syntax in each case.
+labeled with distinct labels and each value to fit `V`. Each label becomes a symbol key.
+A `MultiMap[Symbol V]` requires a label for every member and each value to fit `V`. It groups
+members by label and keeps their values in tuple order within each key. For example,
+`[width: 6 height: 8 width: 7]` in a `MultiMap[Symbol S64]` context gives `width` the values
+`[6 7]` and `height` the values `[8]`. In any of these contexts, `[]` constructs the empty
+collection of the declared type. The parser preserves the order and labels of all tuple members,
+including repeated labels.
 
 For a parameter declared as `Map[Symbol S64]`, `[width: 6 7]` is a type error at the positional
-`7`, which has no key. For a parameter declared as `List[S64]`, the same literal is a type error
-at `width`, which is labeled. If `let mixed [width: 6 7]` has already bound a tuple value, passing
-`mixed` to either parameter requires a coercion. That coercion fails for the same member-shape
-reason and is diagnosed at the argument.
+`7`, which has no key, and `[width: 6 width: 7]` is a type error at the second `width`.
+For a parameter declared as `List[S64]`, `[width: 6 7]` is a type error at the labeled `width`.
+Passing an existing tuple to a collection parameter requires a coercion with the same member
+rules as direct construction. A failed coercion is diagnosed at the argument.
 
 ## Imports and exports
 
@@ -112,12 +119,14 @@ module. An `export fn` declaration makes the function available to importers.
 ```text
 import titles/choose-title
 
-export fn propose-title [requested-title: String]: String {
-    ${ choose-title requested-title }
+export fn propose-title [current-title: String requested-title: String]: Result[String String] {
+    ok ${ choose-title $requested-title }
 }
 ```
 
-The example uses logical module paths within the component.
+The signature matches Forge's title-provider contract. The export passes the requested title to
+the helper and wraps the returned string in `ok`. The import uses a logical module path within
+the component.
 [Component entry](../tests/conformance/valid/title-provider/main.mndrl) ·
 [Helper module](../tests/conformance/valid/title-provider/titles.mndrl)
 

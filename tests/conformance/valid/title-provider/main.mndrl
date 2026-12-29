@@ -1,5 +1,5 @@
 import titles/choose-title
 
-export fn propose-title [requested-title: String]: String {
-    ${ choose-title requested-title }
+export fn propose-title [current-title: String requested-title: String]: Result[String String] {
+    ok ${ choose-title $requested-title }
 }

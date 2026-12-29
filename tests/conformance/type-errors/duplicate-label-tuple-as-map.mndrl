@@ -1,0 +1,2 @@
+let repeated [width: 6 width: 7]
+accept-map repeated

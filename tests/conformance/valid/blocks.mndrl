@@ -1,8 +1,6 @@
-fn area [width: S64 height: S64]: S64 { $(width * height) }
-
-report { area 3 4 }
-report ${ area 3 4 }
+report { trace-value "deferred" 12 }
+report ${ trace-value "single" 12 }
 report ${
-    area 2 3
-    area 4 5
+    trace-value "first" 6
+    trace-value "last" 20
 }
