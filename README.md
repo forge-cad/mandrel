@@ -45,8 +45,8 @@ libraries work independently of the daemon and CLI.
 ## Workspace CLI
 
 Put `mandrel.kdl` at the workspace root. An empty KDL v2 document is enough to mark a workspace.
-Use `.mndrl` for Mandrel source files. Build configuration will define manifest fields in a later
-slice.
+Use `.mndrl` for Mandrel source files. The planned build configuration is described in the
+[project and workspace specification](https://github.com/forge-cad/mandrel/blob/main/docs/workspace-projects.md).
 
 Run either command from the workspace root or a subdirectory.
 
