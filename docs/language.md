@@ -36,43 +36,38 @@ parentheses and source locations. Members can include identifiers, decimal integ
 double-quoted strings, operator symbols, and parenthesized subexpressions. The parser reports
 structural errors such as an unclosed group or a missing operand after a trailing `*`.
 
-At evaluation time, the compiler uses the form's lexical bindings to identify operators and
-groups the sequence with Pratt precedence. Higher precedence binds more tightly. Infix operators
-associate from left to right, so `a*b*c` groups as `(a*b)*c`. Explicit parentheses group the
-enclosed subexpression. The table gives the precedence and fixity of the symbolic and prelude
-operators.
+At evaluation time, the compiler groups the sequence with Pratt precedence using the fixed
+operator tokens in the table. Higher precedence binds more tightly. Infix operators associate
+from left to right, so `a*b*c` groups as `(a*b)*c`. Explicit parentheses group the enclosed
+subexpression.
 
 | Operator | Precedence | Fixity |
 | --- | --- | --- |
-| `or` | 10 | Infix |
-| `and` | 20 | Infix |
+| `\|\|` | 10 | Infix |
+| `&&` | 20 | Infix |
 | `==`, `!=` | 30 | Infix |
 | `<`, `<=`, `>`, `>=` | 35 | Infix |
 | `+`, `-` | 40 | Infix |
-| `*`, `/`, `mod` | 50 | Infix |
-| `not` | 60 | Prefix |
+| `*`, `/`, `%` | 50 | Infix |
+| `!` | 60 | Prefix |
 | `-` | 65 | Prefix |
 
-Newlines inside parentheses are trivia. Word operators are written as whole words. Symbolic
-operators may touch their operands when the tokens remain distinct, as in `width*height`.
+Newlines inside parentheses are trivia. Operators use the longest valid spelling, so `!=` is one
+token. Operators may touch their operands when the tokens remain distinct, as in `width*height`.
 For subtraction between `a` and `b`, write `a - b`. `a-b` is a single identifier.
+
+`&&` and `||` operate on `Bool` values. `&&` skips its right operand when the left operand is
+`false`, and `||` skips its right operand when the left operand is `true`. `!` negates a `Bool`.
+`%` computes numeric remainder.
 
 ### Prelude bindings
 
 The prelude supplies `true` and `false` as ordinary `Bool` bindings. A local binding can shadow
 either name, so after `let true 6`, `$(true)` yields `6`.
 
-The prelude supplies `Operator` bindings for `and`, `or`, `not`, and `mod`. The defaults are
-short-circuit conjunction and disjunction, Boolean negation, and numeric remainder. These
-spellings can be used as identifiers in name positions such as binding declarations and command
-heads.
-
-When compiling an expression for evaluation, the compiler resolves a word through its lexical
-binding. With the prelude prefix operator `not`, `$(not - 1)` groups as `not(-1)` and fails because
-Boolean negation requires a `Bool`. After `let not 6`, the same sequence groups as subtraction
-and yields `5`. After `let and "Hello World!"`, a lone `and` command yields the string. In
-`$(true and false)`, the infix position requires an `Operator`, so compilation for evaluation
-reports an error at `and`.
+The words `and`, `or`, `not`, and `mod` are ordinary identifiers. After `let not 6`, `$(not - 1)`
+subtracts `1` from the value of `not` and yields `5`. After `let and "Hello World!"`, a lone `and`
+command yields the string.
 
 ## Evaluation
 
@@ -108,10 +103,10 @@ bindings even when the evaluation site has another binding with the same name. T
 [closure and template design](https://github.com/forge-cad/mandrel/issues/18) defines capture
 timing and ownership.
 
-Preparing a form for evaluation uses its lexical bindings to group expressions and type-check the
-form. The compiler checks against the expected result type when the context supplies one and infers
-the result type otherwise. For example, `report-s64 $(width*height)` supplies `S64` as the expected
-result.
+When preparing a form for evaluation, the compiler groups expressions using the operator table
+and uses lexical bindings to check operand types. It checks against the expected result type when
+the context supplies one and infers the result type otherwise. For example,
+`report-s64 $(width*height)` supplies `S64` as the expected result.
 
 An evaluated block's operations form a directed acyclic graph (DAG). A binding must be initialized
 before a form can use it, and a call depends on the results of its evaluated arguments. Order edges

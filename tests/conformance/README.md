@@ -32,7 +32,7 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | Fixture | Expected shape |
 | --- | --- |
 | [Command call](parser-only/command.mndrl) | One command with head `distance` and two positional names, `a` and `b`. The preceding comment is trivia. |
-| [Expression sequences](parser-only/expression-sequences.mndrl) | Four `inspect-expression` commands, each with one deferred argument. Each argument preserves its ordered members and explicit parentheses. The last contains the sequence `not`, `-`, `1`. |
+| [Expression sequences](parser-only/expression-sequences.mndrl) | Five `inspect-expression` commands, each with one deferred argument. Each argument preserves its ordered members and explicit parentheses. The fourth preserves `a`, `!=`, `!`, `b`. The last preserves `!`, `-`, `1`. |
 
 ## Compiler-valid forms
 
@@ -41,7 +41,7 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | [Integer default](valid/integer-default.mndrl) | The binding `count` has type `S64`. Its initializer has no expected type or later use to constrain inference. |
 | [Expression arguments](valid/expressions.mndrl) | The multiline multiplication is one deferred argument to `inspect-expression`, which sees the sequence `width`, `*`, `height`. The next command, `report-s64`, receives `42` from evaluation-time compilation and execution of `$(width*height)`. |
 | [Prelude shadowing](valid/prelude-shadowing.mndrl) | `$(true)` resolves to the local `S64` binding and reports `6`. Calling `message` invokes the local `and` binding as a lone command and returns its `String` value, `"Hello World!"`. |
-| [Shadowed prefix operator](valid/not-as-value.mndrl) | With `not` bound to the `S64` value `6`, the compiler groups `$(not - 1)` as subtraction and `report-s64` receives `5`. |
+| [`not` as an identifier](valid/not-as-value.mndrl) | The compiler groups `$(not - 1)` as subtraction. The name `not` refers to the local `S64` binding and `report-s64` receives `5`. |
 | [Block arguments](valid/blocks.mndrl) | `inspect-block` inspects a deferred block. Later calls observe source order within a block and across explicitly evaluated arguments. The final block also checks that a nested evaluation reads a block-local binding and runs before its caller. See the [expected trace](#block-execution-trace). |
 | [Inspect an unchecked block](valid/inspect-unchecked-block.mndrl) | `inspect-block` sees `trace-value "first" 1` followed by `report-s64 "wrong"`. Inspection succeeds and the event log stays empty. |
 | [Empty blocks](valid/empty-blocks.mndrl) | `inspect-empty-block` sees a deferred block with zero commands. `report-unit` receives the sole value of type `Unit` from `${}`. |
@@ -91,14 +91,15 @@ report-s64(2)
 ## Evaluation-time grouping
 
 When compiling the sequences below, supply `S64` bindings for `width`, `height`, `d`, `e`, `f`,
-and `g`, and `Bool` bindings for `a`, `b`, and `c`. Use the prelude operator bindings. The parser
-preserves the sequence and explicit groups, then evaluation-time compilation determines the tree.
+and `g`, and `Bool` bindings for `a`, `b`, and `c`. The parser preserves the sequence and explicit
+groups. Evaluation-time compilation uses the fixed operator table to determine the tree.
 
 | Sequence | Grouping at evaluation |
 | --- | --- |
 | `1+width*height*2` | `1 + ((width * height) * 2)` |
 | `(2+3)*4` | `(2 + 3) * 4` |
-| `not a or b and c==d<e+f*g` | `(not a) or (b and (c == (d < (e + (f * g)))))` |
+| `!a\|\|b&&c==d<e+f%g` | `(!a) \|\| (b && (c == (d < (e + (f % g)))))` |
+| `a!=!b` | `a != (!b)` |
 
 ## Syntax errors
 
@@ -139,15 +140,14 @@ The parser accepts these forms. The compiler reports the diagnostic when prepari
 evaluation, before any expression operand or block command executes.
 
 For the block cases, pass the parsed outer `${...}` argument to the runtime evaluator with the
-fixture bindings. Record any calls to `report-unit` as well as the usual trace events.
+fixture bindings. Assert that evaluation returns the diagnostic and leaves the event log empty.
 
 | Fixture | Expected diagnostic | Relevant location |
 | --- | --- | --- |
-| [Non-operator binding in an infix expression](evaluation-errors/non-operator-binding.mndrl) | Infix `and` requires an `Operator`, and the local binding has type `String` | `and` at line 2, column 19 |
-| [Integer operand for prelude `not`](evaluation-errors/not-integer-operand.mndrl) | Prelude `not` groups as `not(-1)` and requires a `Bool` operand | `-` at line 1, column 18 |
-| [Type error in a later block command](evaluation-errors/block-late-type-error.mndrl) | `report-s64` requires an `S64` argument. The event log stays empty and `report-unit` receives no value. | `"wrong"` at line 3, column 16 |
-| [Type error in a nested evaluated block](evaluation-errors/block-nested-type-error.mndrl) | `report-s64` requires an `S64` argument. Checking the outer block reports the nested failure. The event log stays empty and no call to `report-unit` runs. | `"wrong"` at line 4, column 20 |
-| [Type error in a nested evaluated expression](evaluation-errors/block-nested-expression-error.mndrl) | Prelude `not` groups as `not(-1)` and requires a `Bool` operand. Preparing the outer block reports the expression error. The event log stays empty and no call to `report-unit` runs. | `-` at line 3, column 22 |
+| [Integer operand for `!`](evaluation-errors/not-integer-operand.mndrl) | The expression groups as `!(-1)`. `!` requires a `Bool` operand. | `-` at line 1, column 16 |
+| [Type error in a later block command](evaluation-errors/block-late-type-error.mndrl) | `report-s64` requires an `S64` argument. | `"wrong"` at line 3, column 16 |
+| [Type error in a nested evaluated block](evaluation-errors/block-nested-type-error.mndrl) | Checking the outer block reports that the nested `report-s64` call requires an `S64` argument. | `"wrong"` at line 4, column 20 |
+| [Type error in a nested evaluated expression](evaluation-errors/block-nested-expression-error.mndrl) | Checking the outer block reports that `!` requires a `Bool` operand. | `-` at line 3, column 20 |
 
 ## Future coverage
 
