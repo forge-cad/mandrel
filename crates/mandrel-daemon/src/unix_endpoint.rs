@@ -12,6 +12,8 @@ use data_encoding::BASE32_NOPAD;
 use sha2::{Digest, Sha256};
 use socket2::{Domain, SockAddr, Socket, Type};
 
+use crate::workspace_endpoint_name;
+
 const RUNTIME_DIRECTORY: &str = "mnd";
 const HOME_DIRECTORY: &str = ".mnd";
 
@@ -32,8 +34,7 @@ fn resolve_with(
 	mut home_address: impl FnMut(&str, Option<&str>, EndpointMode) -> io::Result<Option<Address>>,
 	mut allows_home: impl FnMut(&str, &Address) -> io::Result<bool>,
 ) -> io::Result<Option<Address>> {
-	let hex = format!("{:x}", sha2::digest::Output::<Sha256>::from(digest));
-	let legacy = format!("mandrel-{}", &hex[..32]);
+	let legacy = workspace_endpoint_name(&digest);
 	let runtime = runtime_address(&legacy, EndpointMode::LookupOnly)?;
 	let runtime_socket = if let RuntimeEndpoint::Candidate(address) = &runtime {
 		let state = probe_socket(address)?;
@@ -272,7 +273,7 @@ mod tests {
 					WORKSPACE_DIGEST,
 					mode,
 					|app, requested_mode| {
-						assert_ne!(app, RUNTIME_DIRECTORY);
+						assert_eq!(app, "mandrel-07070707070707070707070707070707");
 						assert_eq!(requested_mode, EndpointMode::LookupOnly);
 						if private_runtime_dir_exists {
 							Ok(RuntimeEndpoint::Candidate(runtime.clone()))
