@@ -15,7 +15,9 @@ distance a b
 
 An identifier in this subset starts with an ASCII letter or underscore. It may contain letters,
 digits, underscores, and hyphens between identifier characters. Names are case-sensitive.
-Decimal integers and double-quoted strings are literal values. A string such as `"Project title"`
+Decimal integers and double-quoted strings are literal values. A decimal integer literal uses the
+integer type inferred from its context. An unconstrained literal defaults to `S64`, so `let count 6`
+binds `count` as an `S64` in the absence of other constraints. A string such as `"Project title"`
 is one argument.
 
 A newline ends a command at the current nesting level. A closing brace ends any pending command
@@ -71,8 +73,14 @@ Braces are also the delimiters for a nested command whose result is needed by it
 
 `let name value` introduces an immutable binding and yields `Unit`. A block ending in `let`
 therefore yields `Unit`. To yield the newly bound value, end the block with `$name`.
-A bare name can refer to an in-scope binding in the surrounding form. `$name` explicitly takes
-the binding's value. The rules for what can be copied, moved, or borrowed are part of the
+
+Braces open a nested lexical scope. A `let` initializer uses the bindings visible before the
+declaration. The new binding is visible after the initializer to subsequent forms in the block
+and its nested blocks. An inner binding can shadow an outer binding with the same name. At the
+closing brace, the inner binding's visibility ends and any shadowed binding is visible again.
+
+A bare name can refer to an in-scope binding. `$name` explicitly takes the binding's value. The
+rules for what can be copied, moved, or borrowed are part of the
 [trait and ownership design](https://github.com/forge-cad/mandrel/issues/6).
 
 `fn` introduces a named function. Its bracketed parameter list contains whitespace-separated

@@ -25,10 +25,11 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | Fixture | Expected shape or behavior |
 | --- | --- |
 | [Command call](valid/command.mndrl) | One command with head `distance` and two positional names, `a` and `b`. The preceding comment is trivia. |
+| [Integer default](valid/integer-default.mndrl) | The binding `count` has type `S64`. Its initializer has no expected type or later use to constrain inference. |
 | [Expression arguments](valid/expressions.mndrl) | `inspect-expression` receives a deferred expression whose visible structure is `*` with symbolic children `width` and `height` in that order. Inspection leaves it unevaluated. `report-s64` receives `42`. |
 | [Block arguments](valid/blocks.mndrl) | `inspect-block` inspects a deferred block. Later calls observe source order within a block and across explicitly evaluated arguments. See the [expected trace](#block-execution-trace). |
 | [Empty blocks](valid/empty-blocks.mndrl) | `inspect-empty-block` sees a deferred block with zero commands. `report-unit` receives the sole value of type `Unit` from `${}`. |
-| [Block bindings](valid/block-bindings.mndrl) | `report-unit` receives `Unit` from the block ending in `let x 1`. `report-s64` receives `2` from the block ending in `$y`. |
+| [Block bindings](valid/block-bindings.mndrl) | `report-unit` receives `Unit` from the block ending in `let x 1`. The first `report-s64` receives `2` from the inner `y`. The second receives `3` from the outer `y` after the block closes. |
 | [Function result](valid/function-result.mndrl) | A function with one typed parameter and a final binding-value form. The nested call binds `title` to `"Fixture title"`. |
 | [Result annotation](valid/result-annotation.mndrl) | The function parameter list has one labeled entry, `value`. Its annotation and the function result each apply `Result` to two positional `String` type arguments using brackets adjacent to the type name. |
 | [Typed error result](valid/result-error.mndrl) | `reject-label` type-checks with a `Result[String String]` return type. Calling it with `"Label rejected"` returns `err` with that string as its payload. |
@@ -39,12 +40,6 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 For the two-file case, treat `valid/module-import/` as one source root with an empty prefix and
 `main` as the entry module. The files exercise source-module imports and exports using logical
 module names.
-
-### Deferred references under shadowing
-
-Write `(width * height)` in a scope where `width` is `6` and `height` is `7`. Evaluate the form
-in a scope with a separate `width` binding of `10`. The result is `42` because the form uses its
-original bindings. [Deferred form execution](https://github.com/forge-cad/mandrel/issues/25)
 
 ### Block execution trace
 
@@ -79,6 +74,14 @@ point to the end of input and use the listed location to identify the opening de
 | [Unclosed block](invalid/unclosed-block.mndrl) | Unclosed brace-delimited block | Opening `{` at line 1, column 8 |
 | [Separated evaluation marker](invalid/separated-evaluation-marker.mndrl) | Evaluation marker separated from its opening delimiter | `$` at line 1, column 8 |
 
+## Name resolution errors
+
+The parser accepts these fixtures. The listed diagnostics are expected during name resolution.
+
+| Fixture | Expected diagnostic | Relevant location |
+| --- | --- | --- |
+| [Block-local name outside its scope](resolution-errors/block-local-name.mndrl) | `x` is unbound after its block closes | `x` at line 2, column 13 |
+
 ## Type errors
 
 The parser accepts these fixtures. The listed diagnostics are expected during type checking.
@@ -90,3 +93,10 @@ The parser accepts these fixtures. The listed diagnostics are expected during ty
 | [Mixed tuple value in map context](type-errors/mixed-tuple-value-as-map.mndrl) | The tuple value cannot coerce to a map because it contains a positional member | `mixed` at line 2, column 12 |
 | [Duplicate label in map context](type-errors/duplicate-label-literal-as-map.mndrl) | A map requires distinct labels | Second `width` at line 1, column 22 |
 | [Duplicate label during map coercion](type-errors/duplicate-label-tuple-as-map.mndrl) | The tuple value cannot coerce to a map because `width` appears twice | `repeated` at line 2, column 12 |
+
+## Future coverage
+
+Once invocation of stored deferred forms is specified, retain `(width * height)` from a scope
+where `width` is `6` and `height` is `7`. Invoke that stored form in a scope with a separate
+`width` binding of `10`. The result is `42` because the form uses its original bindings.
+[Closure invocation design](https://github.com/forge-cad/mandrel/issues/18)
