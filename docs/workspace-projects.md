@@ -55,19 +55,35 @@ Each `project` takes a `namespace:name` identifier and a semantic version. The i
 WIT package naming rules and must be unique among the workspace members. A standalone project
 uses the same `project` declaration in its own manifest.
 
+### Workspace membership
+
+Starting from the canonical project directory's parent, search upward for the first
+`mandrel.kdl` with a `workspace` declaration. That directory is the workspace boundary. If
+its member list contains the project directory after path resolution, use that workspace for
+dependencies. A project with no membership builds standalone. In that case, any dependency
+with `workspace=#true` produces a missing membership diagnostic.
+
+When building from a workspace, resolve each member directory inside that workspace and check
+that it contains a project manifest. Each member must find that same workspace first in its
+ancestor search. For example, if `repo/tools/mandrel.kdl` declares a workspace listing `labels`,
+then `repo/tools/labels` belongs to `repo/tools`. A member declaration for `tools/labels` in
+`repo/mandrel.kdl` is an error that identifies both workspace manifests. Two member paths in
+the same workspace that resolve to the same directory are also an error.
+
+### Dependency declarations
+
 A project can declare a dependency directly with `version="0.1.0"` or inherit its version with
-`workspace=#true`. Inheritance looks up the same dependency name in the enclosing workspace
+`workspace=#true`. Inheritance looks up the same dependency name in the owning workspace
 manifest. A workspace declaration makes a dependency available to inherit. Each project's own
-declarations determine its dependency edges.
+declarations determine its dependency edges. Dependency names must be unique within each
+workspace or project manifest. Report both declarations when a name repeats, including when
+the versions match. For example, two workspace declarations of `example:formatting` at
+versions `0.1.0` and `0.2.0` produce one duplicate-name diagnostic identifying both locations.
 
 For workspace-local dependencies, resolve the qualified project name to a member and require an
 exact match with the requested version. Check the project graph for cycles before building.
 `labels` can depend on `formatting`. If `formatting` also depends on `labels`, report the cycle
 `example:labels → example:formatting → example:labels`.
-
-Resolve each member directory through the enclosing workspace. It must be inside that workspace
-and contain its own project manifest. Two member declarations that resolve to the same directory
-are an error.
 
 ## Source inventory
 
@@ -77,10 +93,19 @@ Resolved roots in one project must be disjoint. Report nested roots and aliases 
 with both configured paths. Also report aliases that assign multiple module names to the same
 workspace source.
 
-Recursively inventory the `.mndrl` files under the project's roots. Form a logical module name
-from its root-relative path by dropping `.mndrl` and prepending the optional namespace prefix.
-An omitted prefix is equivalent to `prefix=""`. Module names and nonempty prefixes use
-slash-separated [identifiers](language.md#commands-and-blocks).
+Recursively inventory the `.mndrl` files under the project's roots. Scan real subdirectories and
+skip directory symlinks encountered in the walk. Resolve configured roots and `.mndrl` file
+symlinks through the confinement and alias checks. If `src/alias` links to `src/nested` and
+`src/loop` links to `src`, a scan of `src` inventories `src/nested/item.mndrl` once as `nested/item`.
+
+Include `.mndrl` drafts with an overlay and no disk file when their resolved paths are under a
+configured root. An overlay on a discovered file supplies the text for the existing module
+identity. For example, an unsaved overlay at `labels/src/helper.mndrl` adds the `helper` module
+and participates in the same collision checks as a disk file at that path.
+
+Form a logical module name from its root-relative path by dropping `.mndrl` and prepending the
+optional namespace prefix. An omitted prefix is equivalent to `prefix=""`. Module names and
+nonempty prefixes use slash-separated [identifiers](language.md#commands-and-blocks).
 
 | Source file | Project | Logical module name |
 | --- | --- | --- |
@@ -91,9 +116,9 @@ slash-separated [identifiers](language.md#commands-and-blocks).
 
 All inventoried modules enter the project build. Source-module imports still determine how
 modules refer to each other. If two paths in a project produce the same logical name, report
-the name and the conflicting project-relative paths in lexicographic order. Adding
-`labels/src/titles.mndrl` would make `shared/titles.mndrl` and `src/titles.mndrl` collide.
-Reordering `src` nodes produces the same inventory and diagnostics.
+the name and the conflicting project-relative paths in lexicographic order. Saving a new
+`labels/src/titles.mndrl` or creating it as an unsaved overlay makes `shared/titles.mndrl` and
+`src/titles.mndrl` collide. Reordering `src` nodes produces the same inventory and diagnostics.
 
 ## Generated WIT and runtime linking
 
@@ -102,6 +127,12 @@ identity, version, and dependency references. Typed component import and export 
 across the project's modules supply the world's contract. The generated WIT describes the Wasm
 component emitted by the same build. Ordinary source exports follow the
 [language reference](language.md#imports-and-exports).
+
+Use the name portion of the project identifier for the generated world when it is free among
+the package's other top-level WIT names. On collision, try appending `-world`, then `-world2`,
+`-world3`, and so on. For example, `example:formatter` can export the interface `formatter` with
+the generated world `formatter-world`. If the package also defines `formatter-world`, the
+generated world is `formatter-world2`.
 
 For example, if `formatting` declares a typed export of `formatter`, its generated WIT can contain:
 
@@ -136,8 +167,36 @@ world labels {
 The dependency declaration identifies the provider project. The typed import identifies the
 interface it uses. The compiler checks that the provider exports the requested interface with
 matching types. The host connects that import to the provider's export at runtime, using the
-separate Wasm file built for each project. If source declares a versioned WASI import, it also
-appears in the generated WIT, and the host supplies that interface.
+separate Wasm file built for each project.
+
+### External WIT dependencies
+
+A project declares a versioned external WIT package with `wit-dependency`. A project that uses
+the WASI stdout interface could use this manifest:
+
+```kdl
+project "example:output" version="0.1.0" {
+    src "src"
+    wit-dependency "wasi:cli" version="0.2.12"
+}
+```
+
+The resolver obtains the exact package and its dependency definitions through the configured
+registry or cache and supplies the resolved packages to the compiler. Report an unavailable
+definition with its requested package name and version. If source declares the matching stdout
+import, Mandrel can generate this WIT:
+
+```wit
+package example:output@0.1.0;
+
+world output {
+    import wasi:cli/stdout@0.2.12;
+}
+```
+
+The compiler uses the supplied WIT definitions to type-check the import and package the component.
+The host supplies the stdout implementation at runtime.
+[Wasm package tooling](https://github.com/bytecodealliance/wasm-pkg-tools)
 
 The [module resolver](https://github.com/forge-cad/mandrel/issues/9) implements discovery and
 project dependency resolution. Component declaration syntax and interface checking belong to
@@ -149,9 +208,13 @@ project dependency resolution. Component declaration syntax and interface checki
 | Condition | Diagnostic identifies |
 | --- | --- |
 | A member lacks a project manifest, or its directory escapes the workspace | The member path and the cause |
+| A member path crosses an intervening workspace boundary | The member path and both workspace manifests |
 | Two member paths resolve to the same directory, or two members declare the same project identifier | Both member paths |
 | A project has a missing or invalid name or version, or has no source roots | The manifest and affected field |
+| The same dependency name appears twice in a manifest | Both declarations |
+| A standalone project uses `workspace=#true` | The dependency and the missing workspace membership |
 | A dependency names an unknown project, requests a different version, or inherits a missing workspace declaration | The dependent project, requested dependency, and cause |
+| A required external WIT definition is unavailable | The requested WIT package and version |
 | Project dependencies form a cycle | The chain of project names that closes the cycle |
 | A root is missing, unusable, or resolves outside its project | The configured `src` path and the cause |
 | Roots overlap, or paths alias the same source under different module names | Both conflicting paths |
