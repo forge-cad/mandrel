@@ -28,8 +28,10 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | [Expression arguments](valid/expressions.mndrl) | `inspect-expression` receives a deferred expression whose visible structure is `*` with symbolic children `width` and `height` in that order. Inspection leaves it unevaluated. `report-s64` receives `42`. |
 | [Block arguments](valid/blocks.mndrl) | `inspect-block` inspects a deferred block. Later calls observe source order within a block and across explicitly evaluated arguments. See the [expected trace](#block-execution-trace). |
 | [Empty blocks](valid/empty-blocks.mndrl) | `inspect-empty-block` sees a deferred block with zero commands. `report-unit` receives the sole value of type `Unit` from `${}`. |
+| [Block bindings](valid/block-bindings.mndrl) | `report-unit` receives `Unit` from the block ending in `let x 1`. `report-s64` receives `2` from the block ending in `$y`. |
 | [Function result](valid/function-result.mndrl) | A function with one typed parameter and a final binding-value form. The nested call binds `title` to `"Fixture title"`. |
 | [Result annotation](valid/result-annotation.mndrl) | The function parameter list has one labeled entry, `value`. Its annotation and the function result each apply `Result` to two positional `String` type arguments using brackets adjacent to the type name. |
+| [Typed error result](valid/result-error.mndrl) | `reject-label` type-checks with a `Result[String String]` return type. Calling it with `"Label rejected"` returns `err` with that string as its payload. |
 | [Tuples and collections](valid/tuples.mndrl) | All eight bracket literals have the same tuple syntax with their member order and labels preserved. The four bindings receive a positional tuple, a labeled tuple, a mixed tuple, and an empty tuple. The calls receive a list of `6` and `7`, a map with `width` bound to `6` and `height` bound to `7`, an empty list, and an empty map, respectively. |
 | [Multimaps](valid/multimaps.mndrl) | The `repeated` tuple retains the labels `width`, `height`, `width`, and `width` in order. Direct construction and coercion of `repeated` both give `width` exactly `[7 6 9]` and `height` exactly `[8]`. The last call receives an empty multimap. |
 | [Entry module](valid/module-import/main.mndrl) and [helper module](valid/module-import/labels.mndrl) | `main` imports `choose-label` from `labels` and exports `select-label`. Calling `select-label` with `"Requested label"` returns `ok` containing the helper's `"Label from helper"`. |
@@ -38,11 +40,18 @@ For the two-file case, treat `valid/module-import/` as one source root with an e
 `main` as the entry module. The files exercise source-module imports and exports using logical
 module names.
 
+### Deferred references under shadowing
+
+Write `(width * height)` in a scope where `width` is `6` and `height` is `7`. Evaluate the form
+in a scope with a separate `width` binding of `10`. The result is `42` because the form uses its
+original bindings. [Deferred form execution](https://github.com/forge-cad/mandrel/issues/25)
+
 ### Block execution trace
 
 Supply `trace-value` with a `String` label and an `S64` value. It appends the label to an event log
-and returns the `S64` value. `inspect-block` sees one `trace-value` command whose ordered arguments
-are `"deferred"` and `12`. The event log is empty immediately before and after inspection.
+and returns the `S64` value. `inspect-block` sees `trace-value "deferred-first" 11` followed by
+`trace-value "deferred-last" 12`, including both commands' arguments in order. The event log is
+empty immediately before and after inspection.
 
 `report-s64` adds a `report-s64(value)` event to the same log. `report-two` appends a
 `report-two(left, right)` event with the two received values. After running the fixture, the

@@ -1,4 +1,7 @@
-inspect-block { trace-value "deferred" 12 }
+inspect-block {
+    trace-value "deferred-first" 11
+    trace-value "deferred-last" 12
+}
 report-s64 ${ trace-value "single" 12 }
 report-s64 ${
     trace-value "first" 6

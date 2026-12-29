@@ -1,0 +1,5 @@
+report-unit ${ let x 1 }
+report-s64 ${
+    let y 2
+    $y
+}

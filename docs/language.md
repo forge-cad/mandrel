@@ -38,7 +38,7 @@ invoking the callee.
 | Argument | What the receiving command gets |
 | --- | --- |
 | `(width * height)` | A deferred expression containing the multiplication |
-| `$(width * height)` | The result of multiplying the current values of `width` and `height` |
+| `$(width * height)` | The computed product of `width` and `height` |
 | `{ distance a b }` | A deferred block containing a single command |
 | `${ distance a b }` | The return value of the `distance` call |
 
@@ -54,6 +54,11 @@ and `b` in order. Inspection exposes operators, command heads, literals, and sym
 through the form's ordered children. It leaves the form unevaluated and keeps captured values
 private.
 
+A reference in a source-written deferred form keeps the binding from the lexical scope where the
+form is written. Evaluation uses that binding even when the evaluation site has another binding
+with the same name. The [closure and template design](https://github.com/forge-cad/mandrel/issues/18)
+defines capture timing and ownership.
+
 An evaluated block runs its commands in order. A nonempty block yields the value of its final
 form. Evaluating `${}` runs no commands and yields the sole value of type `Unit`. Bare `{}` is
 an inspectable block with zero commands.
@@ -64,9 +69,11 @@ Braces are also the delimiters for a nested command whose result is needed by it
 
 ## Bindings and functions
 
-`let name value` introduces an immutable binding. A bare name can refer to an in-scope binding
-in the surrounding form. `$name` explicitly takes the binding's value. The rules for what can
-be copied, moved, or borrowed are part of the [trait and ownership design](https://github.com/forge-cad/mandrel/issues/6).
+`let name value` introduces an immutable binding and yields `Unit`. A block ending in `let`
+therefore yields `Unit`. To yield the newly bound value, end the block with `$name`.
+A bare name can refer to an in-scope binding in the surrounding form. `$name` explicitly takes
+the binding's value. The rules for what can be copied, moved, or borrowed are part of the
+[trait and ownership design](https://github.com/forge-cad/mandrel/issues/6).
 
 `fn` introduces a named function. Its bracketed parameter list contains whitespace-separated
 `name: Type` entries, and `: Type` after the list declares the result type. The body is a block
@@ -75,8 +82,8 @@ that runs when the function is called. The value of the block is the return valu
 An annotation can name a type such as `String` or apply a generic type as in
 `Result[String String]`. Type arguments reuse the bracket syntax of tuples. The opening bracket
 touches the type name, and the bracketed members are read as type arguments in source order.
-In a function body returning `Result[T E]`, `ok value` constructs the success case with
-a payload of type `T`.
+In a function body returning `Result[T E]`, `ok value` constructs the success case with a
+payload of type `T`, and `err value` constructs the error case with a payload of type `E`.
 
 ```text
 fn area [width: S64 height: S64]: S64 { $(width * height) }
