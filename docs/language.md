@@ -32,7 +32,8 @@ tuple literal, or bracketed parameter list together.
 Commands run in source order when their enclosing sequence runs. A parenthesized expression or
 brace-delimited block in an argument position is passed as a deferred form. Prefix it with
 `$` to evaluate the form before passing its result. The marker and the opening delimiter must
-touch.
+touch. A call evaluates its `$`-marked arguments from left to right in source order before
+invoking the callee.
 
 | Argument | What the receiving command gets |
 | --- | --- |
@@ -52,8 +53,11 @@ and `b` in order. Inspection exposes operators, command heads, literals, and sym
 through the form's ordered children. It leaves the form unevaluated and keeps captured values
 private.
 
-An evaluated block runs its commands in order and yields the value of its final form. Braces
-are also the delimiters for a nested command whose result is needed by its caller, as in
+An evaluated block runs its commands in order. A nonempty block yields the value of its final
+form. Evaluating `${}` runs no commands and yields the sole value of type `Unit`. Bare `{}` is
+an inspectable block with zero commands.
+
+Braces are also the delimiters for a nested command whose result is needed by its caller, as in
 `report ${ distance a b }`. A standalone value form such as `$(width * height)` yields its value
 when it runs in a block.
 
@@ -65,7 +69,7 @@ be copied, moved, or borrowed are part of the [trait and ownership design](https
 
 `fn` introduces a named function. Its bracketed parameter list contains whitespace-separated
 `name: Type` entries, and `: Type` after the list declares the result type. The body is a block
-that runs when the function is called. The final form yields the return value.
+that runs when the function is called. The value of the block is the return value.
 
 An annotation can name a type such as `String` or apply a generic type as in
 `Result[String String]`. Type arguments reuse the bracket syntax of tuples. The opening bracket
@@ -112,23 +116,22 @@ rules as direct construction. A failed coercion is diagnosed at the argument.
 
 ## Imports and exports
 
-A module-level `import path/item` brings the named item from a source module into scope. At the
-component entry module, `import titles/choose-title` binds `choose-title` from the `titles`
-module. An `export fn` declaration makes the function available to importers.
+A module-level `import path/item` brings the named item from a source module into scope.
+In this example, `import labels/choose-label` binds `choose-label` from the `labels` module.
+An `export fn` declaration makes the function available to importers.
 
 ```text
-import titles/choose-title
+import labels/choose-label
 
-export fn propose-title [current-title: String requested-title: String]: Result[String String] {
-    ok ${ choose-title $requested-title }
+export fn select-label [requested-label: String]: Result[String String] {
+    ok ${ choose-label $requested-label }
 }
 ```
 
-The signature matches Forge's title-provider contract. The export passes the requested title to
-the helper and wraps the returned string in `ok`. The import uses a logical module path within
-the component.
-[Component entry](../tests/conformance/valid/title-provider/main.mndrl) ·
-[Helper module](../tests/conformance/valid/title-provider/titles.mndrl)
+Calling `select-label` with `"Requested label"` returns `ok` containing `"Label from helper"`.
+The helper provides that string, and `select-label` wraps it in `ok`.
+[Entry module](../tests/conformance/valid/module-import/main.mndrl) ·
+[Helper module](../tests/conformance/valid/module-import/labels.mndrl)
 
 The workspace target specification defines how source roots and their prefixes produce those
 paths. [Workspace target specification](https://github.com/forge-cad/mandrel/issues/5)

@@ -1,3 +1,0 @@
-export fn choose-title [requested-title: String]: String {
-    $requested-title
-}

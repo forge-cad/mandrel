@@ -1,0 +1,4 @@
+export fn choose-label [requested-label: String]: String {
+    let label "Label from helper"
+    $label
+}

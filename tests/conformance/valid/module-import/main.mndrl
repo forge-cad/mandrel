@@ -1,0 +1,5 @@
+import labels/choose-label
+
+export fn select-label [requested-label: String]: Result[String String] {
+    ok ${ choose-label $requested-label }
+}

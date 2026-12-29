@@ -4,3 +4,4 @@ report ${
     trace-value "first" 6
     trace-value "last" 20
 }
+report-two ${ trace-value "left" 1 } ${ trace-value "right" 2 }
