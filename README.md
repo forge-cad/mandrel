@@ -9,7 +9,8 @@ through `mandrel-runtime`, compile scripts from source through the compiler libr
 `mandrel-sdk` facade for both. The daemon and CLI are clients of the same libraries, not
 prerequisites for embedding.
 
-Read about command syntax, evaluation, and source examples in the [language reference](docs/language.md).
+Read about command syntax, evaluation, and source examples in the
+[language reference](https://github.com/forge-cad/mandrel/blob/main/docs/language.md).
 
 ## Status
 
