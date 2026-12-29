@@ -8,6 +8,7 @@ mod workspace_daemon;
 use std::{io, path::Path};
 
 use cotter::Address;
+use data_encoding::HEXLOWER;
 use mandrel_workspace::{Workspace, WorkspaceError};
 use sha2::{Digest, Sha256};
 
@@ -37,8 +38,7 @@ pub fn workspace_address_for(workspace: &Workspace) -> io::Result<Address> {
 	}
 	#[cfg(windows)]
 	{
-		let hex = format!("{:x}", sha2::digest::Output::<Sha256>::from(digest));
-		cotter::local::default_address(&format!("mandrel-{}", &hex[..32]))
+		cotter::local::default_address(&workspace_endpoint_name(&digest))
 	}
 }
 
@@ -62,6 +62,10 @@ fn open_workspace(root: &Path) -> io::Result<Workspace> {
 		WorkspaceError::Io { source, .. } => source,
 		other => io::Error::other(other),
 	})
+}
+
+fn workspace_endpoint_name(digest: &[u8; 32]) -> String {
+	format!("mandrel-{}", HEXLOWER.encode(&digest[..16]))
 }
 
 fn workspace_digest(workspace: &Workspace) -> io::Result<[u8; 32]> {

@@ -1070,19 +1070,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
 
 [[package]]
-name = "mandrel"
-version = "0.1.0"
-dependencies = [
- "clap",
- "cotter",
- "mandrel-daemon",
- "mandrel-rpc",
- "mandrel-workspace",
- "tempfile",
- "tokio",
-]
-
-[[package]]
 name = "mandrel-artifact"
 version = "0.1.0"
 dependencies = [
@@ -1120,6 +1107,19 @@ dependencies = [
 [[package]]
 name = "mandrel-hir"
 version = "0.1.0"
+
+[[package]]
+name = "mandrel-lang"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "cotter",
+ "mandrel-daemon",
+ "mandrel-rpc",
+ "mandrel-workspace",
+ "tempfile",
+ "tokio",
+]
 
 [[package]]
 name = "mandrel-mir"

@@ -426,7 +426,13 @@ fn long_runtime_paths_use_compact_sockets_without_stop_creating_them() {
 fn help_and_version_are_available_outside_a_workspace() {
 	let projects = Projects::new();
 	let outside = projects.directory.path();
-	assert!(assert_success(projects.run(outside, &["--help"])).contains("workspace"));
+	let help = assert_success(projects.run(outside, &["--help"]));
+	let usage_prefix = format!("Usage: mandrel{} ", std::env::consts::EXE_SUFFIX);
+	assert!(
+		help.lines().any(|line| line.starts_with(&usage_prefix)),
+		"{help}"
+	);
+	assert!(help.contains("workspace"));
 	assert!(assert_success(projects.run(outside, &["--version"])).starts_with("mandrel "));
 	let output = projects.run(outside, &["workspace", "info"]);
 	assert!(!output.status.success());
