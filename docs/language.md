@@ -108,17 +108,28 @@ bindings even when the evaluation site has another binding with the same name. T
 [closure and template design](https://github.com/forge-cad/mandrel/issues/18) defines capture
 timing and ownership.
 
-At evaluation time, the embedding's in-memory compiler uses those bindings to group expressions
-and type-check the form before execution. It checks against the expected result
-type when the context supplies one and infers the result type otherwise. For example,
-`report-s64 $(width*height)` supplies `S64` as the expected result. A running Wasm component
-requests this compilation from the host through a declared interface. The
-[runtime evaluation design](https://github.com/forge-cad/mandrel/issues/28) covers that interface
-and execution limits.
+Preparing a form for evaluation uses its lexical bindings to group expressions and type-check the
+form. The compiler checks against the expected result type when the context supplies one and infers
+the result type otherwise. For example, `report-s64 $(width*height)` supplies `S64` as the expected
+result.
 
-For `${...}`, the compiler checks the entire block before any command runs. If checking fails,
-evaluation reports the diagnostic and the block executes no commands. A bare block passed as data
-is checked when it is requested for evaluation.
+An evaluated block's operations form a directed acyclic graph (DAG). A binding must be initialized
+before a form can use it, and a call depends on the results of its evaluated arguments. Order edges
+require each command and its argument evaluations to finish before any part of the next command
+begins. They also require each explicitly evaluated argument to finish before the next one begins.
+
+The compiler checks the entire graph before any operation runs. It recursively checks nested
+`${...}` blocks and groups and type-checks nested `$(...)` expressions. If checking fails anywhere
+in the graph, evaluation reports the diagnostic before any operand or command runs in the block.
+Bare forms passed as data are checked when they are requested for evaluation.
+
+The [component compiler](https://github.com/forge-cad/mandrel/issues/11) checks and lowers
+source-written nested calls such as `ok ${ choose-label $requested-label }` ahead of time when it
+can resolve the callee and check the argument and result types at build time. The argument values
+can arrive at runtime. Forms that require compilation at evaluation time use the embedding's
+in-memory compiler. A running Wasm component requests that compilation from the host through a
+declared interface. The [runtime evaluation design](https://github.com/forge-cad/mandrel/issues/28)
+covers that interface and execution limits.
 
 After successful checking, a block runs its commands in order. A nonempty block yields the value
 of its final form. Evaluating `${}` runs no commands and yields the sole value of type `Unit`.

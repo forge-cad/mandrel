@@ -8,3 +8,8 @@ report-s64 ${
     trace-value "last" 20
 }
 report-two ${ trace-value "left" 1 } ${ trace-value "right" 2 }
+report-s64 ${
+    trace-value "outer-first" 1
+    let value 2
+    trace-value "outer-last" ${ trace-value "inner" $value }
+}

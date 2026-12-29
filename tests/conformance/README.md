@@ -42,7 +42,7 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | [Expression arguments](valid/expressions.mndrl) | The multiline multiplication is one deferred argument to `inspect-expression`, which sees the sequence `width`, `*`, `height`. The next command, `report-s64`, receives `42` from evaluation-time compilation and execution of `$(width*height)`. |
 | [Prelude shadowing](valid/prelude-shadowing.mndrl) | `$(true)` resolves to the local `S64` binding and reports `6`. Calling `message` invokes the local `and` binding as a lone command and returns its `String` value, `"Hello World!"`. |
 | [Shadowed prefix operator](valid/not-as-value.mndrl) | With `not` bound to the `S64` value `6`, the compiler groups `$(not - 1)` as subtraction and `report-s64` receives `5`. |
-| [Block arguments](valid/blocks.mndrl) | `inspect-block` inspects a deferred block. Later calls observe source order within a block and across explicitly evaluated arguments. See the [expected trace](#block-execution-trace). |
+| [Block arguments](valid/blocks.mndrl) | `inspect-block` inspects a deferred block. Later calls observe source order within a block and across explicitly evaluated arguments. The final block also checks that a nested evaluation reads a block-local binding and runs before its caller. See the [expected trace](#block-execution-trace). |
 | [Inspect an unchecked block](valid/inspect-unchecked-block.mndrl) | `inspect-block` sees `trace-value "first" 1` followed by `report-s64 "wrong"`. Inspection succeeds and the event log stays empty. |
 | [Empty blocks](valid/empty-blocks.mndrl) | `inspect-empty-block` sees a deferred block with zero commands. `report-unit` receives the sole value of type `Unit` from `${}`. |
 | [Block bindings](valid/block-bindings.mndrl) | `report-unit` receives `Unit` from the block ending in `let x 1`. The initializer `$(y * 2)` reads the outer `y` of `3`. The first `report-s64` receives `6` from the inner `y`, and the second receives `3` from the outer `y` after the block closes. |
@@ -58,7 +58,8 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 
 For the two-file case, treat `valid/module-import/` as one source root with an empty prefix and
 `main` as the entry module. The files exercise source-module imports and exports using logical
-module names.
+module names. Component compilation checks and lowers `${ choose-label $requested-label }` at
+build time. Calling `select-label` makes zero requests to the host compilation interface.
 
 ### Block execution trace
 
@@ -80,6 +81,10 @@ report-s64(20)
 left
 right
 report-two(1, 2)
+outer-first
+inner
+outer-last
+report-s64(2)
 ```
 
 ## Evaluation-time grouping
@@ -132,11 +137,15 @@ The parser accepts these fixtures. The listed diagnostics are expected during ty
 The parser accepts these forms. The compiler reports the diagnostic when preparing the form for
 evaluation, before any expression operand or block command executes.
 
+For the block cases, pass the parsed outer `${...}` argument to the runtime evaluator with the
+fixture bindings. Record any calls to `report-unit` as well as the usual trace events.
+
 | Fixture | Expected diagnostic | Relevant location |
 | --- | --- | --- |
 | [Non-operator binding in an infix expression](evaluation-errors/non-operator-binding.mndrl) | Infix `and` requires an `Operator`, and the local binding has type `String` | `and` at line 2, column 19 |
 | [Integer operand for prelude `not`](evaluation-errors/not-integer-operand.mndrl) | Prelude `not` groups as `not(-1)` and requires a `Bool` operand | `-` at line 1, column 18 |
 | [Type error in a later block command](evaluation-errors/block-late-type-error.mndrl) | `report-s64` requires an `S64` argument. The event log stays empty and `report-unit` receives no value. | `"wrong"` at line 3, column 16 |
+| [Type error in a nested evaluated block](evaluation-errors/block-nested-type-error.mndrl) | `report-s64` requires an `S64` argument. Checking the outer block reports the nested failure. The event log stays empty and no call to `report-unit` runs. | `"wrong"` at line 4, column 20 |
 
 ## Future coverage
 
