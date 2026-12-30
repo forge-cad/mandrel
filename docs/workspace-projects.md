@@ -175,11 +175,16 @@ aliases and candidate overlays. Report a cross-project path with the other proje
 
 A `.mndrl` file symlink under a source root contributes a module when its same-project target
 has either a disk file or an overlay. The target may be outside the configured source roots.
+Resolve the current symlink through a confined workspace lookup and apply the project
+ownership check to its resolved target. A missing final file supplies a source only when a
+live overlay exists at that resolved target.
+
 Name the module from the symlink's path relative to its source root, with that root's prefix.
 Use the symlink's project-relative path in collision diagnostics. For example, with only
 `src` configured, `src/item.mndrl` can link to `../lib/item.mndrl`. An overlay at
-`lib/item.mndrl` supplies the text for `item` before saving. When the target is saved, the
-link still supplies `item` with the same workspace source identity.
+`lib/item.mndrl` supplies the text for `item` before saving, after saving, and after the saved
+target is deleted while the overlay stays open. The module keeps the same workspace source
+identity in all three states.
 
 Also inventory live `.mndrl` overlays for paths absent from the current disk walk when their
 resolved paths lie under a configured root. Use the resolved path relative to that root to form
@@ -339,11 +344,17 @@ An explicit source import of `wasi:io/poll@0.2.12` requires the entry
 
 ### Exact component imports
 
-Encode the full import names and versions from the resolved WIT world, including implicit
-imports. Disable SemVer-based import merging in the encoder. For example, if a source import
-requires `v:types/api@1.0.0` and another interface introduces `v:types/api@1.1.0` implicitly,
-emit both import names. Mandrel's runtime checks the binary's top-level imports against the
-declared WIT world.
+Use version-distinct core Wasm import identities for functions and resource intrinsics during
+lowering. Use full versioned interface names so the encoder can bind each core import to the
+intended version. Encode the full import names and versions from the resolved WIT world,
+including implicit imports, with SemVer-based import merging disabled. For example, if a source
+import requires `v:types/api@1.0.0` and another interface introduces `v:types/api@1.1.0`
+implicitly, emit both import names and bind each call to its requested version.
+
+Construct the component's imported instance types from the complete resolved interfaces.
+Keep every declared member, including functions and types the guest never uses, through
+lowering and encoding. Mandrel's runtime checks the binary's top-level imports and interface
+member inventories against the declared WIT world.
 
 ### WIT package identity
 
