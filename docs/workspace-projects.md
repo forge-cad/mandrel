@@ -172,9 +172,18 @@ symlinks through the confinement and alias checks. If `src/alias` links to `src/
 Each inventoried path must resolve to a source owned by the project being built. The closest
 ancestor directory with a `project` declaration owns the resolved path. Apply this check to file
 aliases and candidate overlays. Report a cross-project path with the other project's manifest.
-Include `.mndrl` drafts with an overlay and no disk file when their resolved paths are under a
-configured root. For those drafts, use the resolved path relative to the resolved source root
-to form the module name. Use the resolved project-relative path in collision diagnostics.
+
+A `.mndrl` file symlink under a source root contributes a module when its same-project target
+has either a disk file or an overlay. The target may be outside the configured source roots.
+Name the module from the symlink's path relative to its source root, with that root's prefix.
+Use the symlink's project-relative path in collision diagnostics. For example, with only
+`src` configured, `src/item.mndrl` can link to `../lib/item.mndrl`. An overlay at
+`lib/item.mndrl` supplies the text for `item` before saving. When the target is saved, the
+link still supplies `item` with the same workspace source identity.
+
+Also inventory overlay-only `.mndrl` paths directly when their resolved paths lie under a
+configured root. Use the resolved path relative to that root to form each module name and
+the resolved project-relative path in collision diagnostics.
 An overlay on a discovered file supplies the text for the existing module identity.
 
 Form a logical module name from its root-relative path by dropping `.mndrl` and prepending the
@@ -352,10 +361,15 @@ check the names known from typed import and export declarations across all proje
 If two modules declare named exports `logger-api` and `loggerapi`, report both names and both
 original declaration locations.
 
-After resolving the world, check the names that will appear in the component, including implicit
-imports introduced by WIT resolution. Use the Component Model validator's version handling for
-the emitted names. For a collision, report both names and their declaration or dependency
-origins before emitting the component.
+After resolving the world, validate every import and export name that will appear in the
+component, including implicit imports introduced by WIT resolution. Use the Component Model
+validator's naming rules and version handling before encoding. Report an invalid name at its
+declaration or dependency origin. Then check for collisions and report both names and their
+origins.
+
+For example, WIT resolution accepts the external import `example:label-PROVIDER/logger@1.0.0`.
+Report its uppercase package name as a Component Model name error before encoding. For an
+implicit import, identify the dependency that introduced it.
 
 For example, a consumer may resolve distinct WIT packages for the workspace import
 `vendor:log-api/logger@1.0.0` and the external import `vendor:logapi/logger@1.0.0`. The import
@@ -387,6 +401,7 @@ project dependency resolution. Component declaration syntax and interface checki
 | An explicit external WIT import lacks a matching `dependencies` entry | The source import and its requested package and version |
 | A required external WIT definition is unavailable | The requested WIT package and version |
 | Two WIT definitions with the same package identity differ | The full package identity and both definition origins |
+| A resolved component import or export name is invalid under Component Model rules | The name and its declaration or dependency origin |
 | Two component imports or two component exports compare equal under Component Model name equality | Both names and their declaration or dependency origins |
 | Project dependencies form a cycle | The chain of project names that closes the cycle |
 | A root is missing, unusable, or resolves outside its project | The configured `src` path and the cause |
