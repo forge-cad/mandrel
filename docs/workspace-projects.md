@@ -4,9 +4,9 @@ A Mandrel project has its own `mandrel.kdl` and builds one Wasm component. A wor
 projects and can provide dependency declarations for its members to inherit. An empty KDL v2
 document remains a valid marker for local workspace inspection.
 
-Today, `mandrel workspace info` and `mandrel daemon stop` use the nearest `mandrel.kdl`. In the
-example below, running them from `labels/src` selects the `labels` daemon. Run them from the
-enclosing workspace root to select its daemon. Build membership uses the
+Today, `mandrel workspace info` and `mandrel daemon stop` use the nearest `mandrel.kdl`. Running
+them from `plugins/labels/src` in the example below selects the `labels` daemon. Run them from
+the enclosing workspace root to select its daemon. Build membership uses the
 [workspace declaration search](#workspace-membership).
 
 ## Example workspace
@@ -16,11 +16,12 @@ mandrel.kdl
 formatting/
     mandrel.kdl
     src/formatter.mndrl
-labels/
-    mandrel.kdl
-    src/labels.mndrl
-    shared/titles.mndrl
-    generated/normalize.mndrl
+plugins/
+    labels/
+        mandrel.kdl
+        src/labels.mndrl
+        shared/titles.mndrl
+        generated/normalize.mndrl
 ```
 
 The root `mandrel.kdl` lists member directories relative to itself. It also specifies the version
@@ -28,9 +29,13 @@ of `formatting` that a member can inherit.
 
 ```kdl
 workspace {
-    member "formatting"
-    member "labels"
-    dependency "example:formatting" version="0.1.0"
+    members {
+        - "formatting"
+        - "plugins/*"
+    }
+    dependencies {
+        - "example:formatting" version="0.1.0"
+    }
 }
 ```
 
@@ -42,15 +47,17 @@ project "example:formatting" version="0.1.0" {
 }
 ```
 
-`labels/mandrel.kdl` declares its own version and inherits the `formatting` dependency. Its three
-source roots belong to `labels`.
+`plugins/labels/mandrel.kdl` declares its own version and inherits the `formatting` dependency.
+Its three source roots belong to `labels`.
 
 ```kdl
 project "example:labels" version="0.3.0" {
     src "src"
     src "shared"
     src "generated" prefix="gen"
-    dependency "example:formatting" workspace=#true
+    dependencies {
+        - "example:formatting" workspace=#true
+    }
 }
 ```
 
@@ -63,6 +70,11 @@ for workspace membership.
 Check section counts before reading member lists or resolving inherited dependencies. For each
 repeated section, report the location of the repeated declaration and the first declaration of
 that kind.
+
+A workspace can have one `members` block and one `dependencies` block. A project can have one
+`dependencies` block and one `wit-dependencies` block. An omitted or empty block represents an
+empty list. Each entry is a `-` child node with one string argument. The dependency lists use
+exact qualified project or WIT package names.
 
 ## Project identity and dependencies
 
@@ -88,11 +100,16 @@ with `workspace=#true` produces a missing membership diagnostic.
 If any manifest encountered during the search repeats a `workspace` or `project` declaration,
 stop the search and report the duplicate.
 
-For builds started at a workspace or at one of its members, validate the full member list
-before resolving direct or inherited workspace dependencies. Resolve each member path relative
-to the workspace manifest. The resolved directory must be inside the workspace, contain a
-project manifest, and find that workspace first in its ancestor search. Two member paths that
-resolve to the same directory are an error.
+Resolve literal paths and expand globs in `members` relative to the workspace manifest. Use
+Cargo-style path glob patterns such as `plugins/*`. Skip regular files matched by a glob and
+report a glob that matches zero paths. Count a workspace-relative path selected by multiple
+entries once. [Cargo workspace member patterns](https://doc.rust-lang.org/cargo/reference/workspaces.html#the-members-and-exclude-fields)
+
+For builds started at a workspace or at one of its members, validate the expanded member list
+before resolving direct or inherited workspace dependencies. Each resolved member directory
+must be inside the workspace, contain a project manifest, and find that workspace first in its
+ancestor search. Distinct paths that resolve to the same directory are an error. Report the
+originating member entry and the matched path where applicable.
 
 For example, `repo/mandrel.kdl` lists `labels` and `tools/formatting`, and `labels` depends on
 `formatting`. If `repo/tools/mandrel.kdl` declares a nearer workspace, builds started from either
@@ -101,13 +118,14 @@ workspace manifests.
 
 ### Dependency declarations
 
-A project can declare a dependency directly with `version="0.1.0"` or inherit its version with
-`workspace=#true`. Inheritance looks up the same dependency name in the owning workspace
-manifest. A workspace declaration makes a dependency available to inherit. Each project's own
-declarations determine its dependency edges. Dependency names must be unique within each
-workspace or project manifest. Report both declarations when a name repeats, including when
-the versions match. For example, two workspace declarations of `example:formatting` at
-versions `0.1.0` and `0.2.0` produce one duplicate-name diagnostic identifying both locations.
+Each entry in a workspace's `dependencies` block specifies an exact version, such as
+`version="0.1.0"`. An entry in a project's `dependencies` block either specifies an exact
+version or inherits it with `workspace=#true`. Inheritance looks up the same dependency name in
+the owning workspace's block. The project's own entries determine its dependency edges.
+Dependency names must be unique within each `dependencies` block. Report both declarations
+when a name repeats, including when the versions match. For example, two workspace entries
+for `example:formatting` at versions `0.1.0` and `0.2.0` produce one duplicate-name diagnostic
+identifying both locations.
 
 For workspace-local dependencies, resolve the qualified project name to a member and require an
 exact match with the requested version. Check the project graph for cycles before building.
@@ -153,9 +171,9 @@ With `src/alias` linking to `src/nested` under an unprefixed `src` root, a draft
 | Source file | Project | Logical module name |
 | --- | --- | --- |
 | `formatting/src/formatter.mndrl` | `example:formatting` | `formatter` |
-| `labels/src/labels.mndrl` | `example:labels` | `labels` |
-| `labels/shared/titles.mndrl` | `example:labels` | `titles` |
-| `labels/generated/normalize.mndrl` | `example:labels` | `gen/normalize` |
+| `plugins/labels/src/labels.mndrl` | `example:labels` | `labels` |
+| `plugins/labels/shared/titles.mndrl` | `example:labels` | `titles` |
+| `plugins/labels/generated/normalize.mndrl` | `example:labels` | `gen/normalize` |
 
 All inventoried modules enter the project build. If two paths in a project produce the same
 logical name, report the name and the conflicting project-relative paths in lexicographic order.
@@ -221,13 +239,15 @@ separate Wasm file built for each project.
 
 ### External WIT dependencies
 
-A project declares a versioned external WIT package with `wit-dependency`. A project that uses
-the WASI stdout interface could use this manifest:
+A project declares external WIT packages and their exact versions in its `wit-dependencies`
+block. A project that uses the WASI stdout interface could use this manifest:
 
 ```kdl
 project "example:output" version="0.1.0" {
     src "src"
-    wit-dependency "wasi:cli" version="0.2.12"
+    wit-dependencies {
+        - "wasi:cli" version="0.2.12"
+    }
 }
 ```
 
@@ -245,21 +265,21 @@ world output {
 ```
 
 The compiler uses the supplied WIT definitions to type-check the import and package the component.
-Each explicit external import in source requires a `wit-dependency` in the project's manifest for
-that package and exact version. WIT resolution uses transitive package definitions to resolve
-types and can add implicit component imports. The stdout example's component imports
+Each explicit external import in source requires an entry in the project's `wit-dependencies`
+block for that package and exact version. WIT resolution uses transitive package definitions to
+resolve types and can add implicit component imports. The stdout example's component imports
 `wasi:cli/stdout@0.2.12`, `wasi:io/streams@0.2.12`, `wasi:io/poll@0.2.12`, and
 `wasi:io/error@0.2.12`. The host must supply all four interfaces at instantiation.
 The `wasi:cli` dependency supplies the WIT definitions for the implicit `wasi:io` imports.
-An explicit source import of `wasi:io/poll@0.2.12` requires its own
-`wit-dependency "wasi:io" version="0.2.12"`.
+An explicit source import of `wasi:io/poll@0.2.12` requires the entry
+`- "wasi:io" version="0.2.12"` in the project's `wit-dependencies` block.
 [Wasm package tooling](https://github.com/bytecodealliance/wasm-pkg-tools)
 
 ### WIT package identity
 
 Before loading the WIT package graph, group the generated root package, packages generated by
 workspace dependencies, and external WIT packages by exact namespace, package name, and optional
-version. Projects and direct `wit-dependency` declarations require a version. Transitive WIT
+version. Projects and `wit-dependencies` entries require a version. Transitive WIT
 packages can omit it. For example, two dependencies that supply equivalent copies of
 `vendor:types` share one definition. `vendor:types@1.0.0` has a separate identity.
 
@@ -301,15 +321,17 @@ project dependency resolution. Component declaration syntax and interface checki
 | Condition | Diagnostic identifies |
 | --- | --- |
 | A manifest repeats a top-level `workspace` or `project` declaration | The repeated declaration and the first declaration of the same kind |
-| A member lacks a project manifest, or its directory escapes the workspace | The member path and the cause |
-| A member path crosses an intervening workspace boundary | The member path and both workspace manifests |
-| Two member paths resolve to the same directory | Both member paths |
+| A manifest section repeats one of its list blocks | The repeated block and the first block of the same kind |
+| A member glob is invalid or matches zero paths | The originating `members` entry and the cause |
+| A member lacks a project manifest, or its directory escapes the workspace | The originating entry, the member path, and the cause |
+| A member path crosses an intervening workspace boundary | The originating entry, the member path, and both workspace manifests |
+| Distinct member paths resolve to the same directory | Both member paths and their originating entries |
 | Two member project identifiers compare equal under Component Model name equality | Both declared identifiers and their manifests |
 | A project has a missing or invalid name or version, or has no source roots | The manifest and affected field |
-| The same dependency name appears twice in a manifest | Both declarations |
+| The same project dependency name appears twice in a `dependencies` block | Both declarations |
 | A standalone project uses `workspace=#true` | The dependency and the missing workspace membership |
 | A dependency names an unknown project, requests a different version, or inherits a missing workspace declaration | The dependent project, requested dependency, and cause |
-| An explicit external WIT import lacks a matching `wit-dependency` | The source import and its requested package and version |
+| An explicit external WIT import lacks a matching `wit-dependencies` entry | The source import and its requested package and version |
 | A required external WIT definition is unavailable | The requested WIT package and version |
 | Two WIT definitions with the same package identity differ | The full package identity and both definition origins |
 | Two component imports or two component exports compare equal under Component Model name equality | Both names and their declaration or dependency origins |
