@@ -181,10 +181,13 @@ Use the symlink's project-relative path in collision diagnostics. For example, w
 `lib/item.mndrl` supplies the text for `item` before saving. When the target is saved, the
 link still supplies `item` with the same workspace source identity.
 
-Also inventory overlay-only `.mndrl` paths directly when their resolved paths lie under a
-configured root. Use the resolved path relative to that root to form each module name and
-the resolved project-relative path in collision diagnostics.
+Also inventory live `.mndrl` overlays for paths absent from the current disk walk when their
+resolved paths lie under a configured root. Use the resolved path relative to that root to form
+each module name and the resolved project-relative path in collision diagnostics.
 An overlay on a discovered file supplies the text for the existing module identity.
+If a backing file disappears while its overlay is active, keep the module name, workspace
+source identity, and overlay text, even if the workspace also retains cached disk text.
+When the overlay closes while the file is still absent, remove the module from the inventory.
 
 Form a logical module name from its root-relative path by dropping `.mndrl` and prepending the
 optional namespace prefix. An omitted prefix is equivalent to `prefix=""`. Module names and
@@ -333,6 +336,14 @@ The `wasi:cli` dependency supplies the WIT definitions for the implicit `wasi:io
 An explicit source import of `wasi:io/poll@0.2.12` requires the entry
 `- "wasi:io" version="0.2.12"` in the project's `dependencies` block.
 [Wasm package tooling](https://github.com/bytecodealliance/wasm-pkg-tools)
+
+### Exact component imports
+
+Encode the full import names and versions from the resolved WIT world, including implicit
+imports. Disable SemVer-based import merging in the encoder. For example, if a source import
+requires `v:types/api@1.0.0` and another interface introduces `v:types/api@1.1.0` implicitly,
+emit both import names. Mandrel's runtime checks the binary's top-level imports against the
+declared WIT world.
 
 ### WIT package identity
 
