@@ -63,13 +63,15 @@ project "example:labels" version="0.3.0" {
 
 ## Manifest sections
 
-A `mandrel.kdl` may contain at most one top-level `workspace` and at most one top-level
-`project` declaration. When both appear, the project still searches from its parent directory
-for workspace membership.
+A build manifest declares one top-level `workspace` or `project`. A `project` manifest selects
+that project as the build target. A `workspace` manifest selects its validated members. An
+empty member list selects zero projects. An empty inspection marker produces a missing build
+target error when used for a build.
 
-Check section counts before reading member lists or resolving inherited dependencies. For each
-repeated section, report the location of the repeated declaration and the first declaration of
-that kind.
+Check the manifest sections before reading member lists or resolving inherited dependencies.
+Reject a manifest that declares both `workspace` and `project`, and report both declaration
+locations. For each repeated section, report the repeated declaration and the first declaration
+of that kind.
 
 A workspace can have one `members` block and one `dependencies` block. A project can have one
 `dependencies` block. An omitted or empty block represents an empty list. Each entry is a `-`
@@ -107,8 +109,8 @@ Starting from the canonical project directory's parent, search upward for the fi
 its member list contains the project directory after path resolution, use that workspace for
 dependencies. A project with no membership builds standalone. In that case, any dependency
 with `workspace=#true` produces a missing membership diagnostic.
-If any manifest encountered during the search repeats a `workspace` or `project` declaration,
-stop the search and report the duplicate.
+If any manifest encountered during the search declares both sections or repeats a section,
+stop the search and report the invalid declarations.
 
 Resolve literal paths and expand globs in `members` relative to the workspace manifest. Use
 Cargo-style path glob patterns such as `plugins/*`. Skip regular files matched by a glob and
@@ -336,7 +338,7 @@ Each explicit external import in source requires an entry in the project's `depe
 block that resolves to that external package and exact version. WIT resolution uses transitive
 package definitions to resolve types and can add implicit component imports. The stdout example
 imports `wasi:cli/stdout@0.2.12`, `wasi:io/streams@0.2.12`, `wasi:io/poll@0.2.12`, and
-`wasi:io/error@0.2.12`. The host must supply all four interfaces at instantiation.
+`wasi:io/error@0.2.12`. The host must satisfy all four imports at instantiation.
 The `wasi:cli` dependency supplies the WIT definitions for the implicit `wasi:io` imports.
 An explicit source import of `wasi:io/poll@0.2.12` requires the entry
 `- "wasi:io" version="0.2.12"` in the project's `dependencies` block.
@@ -349,12 +351,23 @@ lowering. Use full versioned interface names so the encoder can bind each core i
 intended version. Encode the full import names and versions from the resolved WIT world,
 including implicit imports, with SemVer-based import merging disabled. For example, if a source
 import requires `v:types/api@1.0.0` and another interface introduces `v:types/api@1.1.0`
-implicitly, emit both import names and bind each call to its requested version.
+implicitly, emit both import names and lower each call to its corresponding versioned import.
 
 Construct the component's imported instance types from the complete resolved interfaces.
 Keep every declared member, including functions and types the guest never uses, through
 lowering and encoding. Mandrel's runtime checks the binary's top-level imports and interface
 member inventories against the declared WIT world.
+
+### Runtime import binding
+
+At instantiation, Mandrel uses Wasmtime's linker. The linker prefers an exact registration
+and can use a SemVer-compatible registration when the exact name is absent. The selected
+binding must pass Component Model type checking.
+
+For example, a component that imports `v:types/api@1.0.0` uses that registration when the host
+provides both `1.0.0` and `1.1.0`. If the host only provides a type-compatible `1.1.0`,
+Wasmtime can satisfy the import with that binding. An unsatisfied or ill-typed import produces
+an instantiation error.
 
 ### WIT package identity
 
@@ -407,6 +420,8 @@ project dependency resolution. Component declaration syntax and interface checki
 
 | Condition | Diagnostic identifies |
 | --- | --- |
+| A build selects an empty inspection marker | The manifest and the missing build target |
+| A manifest declares both `workspace` and `project` | Both declarations |
 | A manifest repeats a top-level `workspace` or `project` declaration | The repeated declaration and the first declaration of the same kind |
 | A manifest section repeats one of its list blocks | The repeated block and the first block of the same kind |
 | A member glob is invalid or matches zero paths | The originating `members` entry and the cause |
