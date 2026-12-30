@@ -84,12 +84,16 @@ with `workspace=#true` produces a missing membership diagnostic.
 If any manifest encountered during the search repeats a `workspace` or `project` declaration,
 stop the search and report the duplicate.
 
-When building from a workspace, resolve each member directory inside that workspace and check
-that it contains a project manifest. Each member must find that same workspace first in its
-ancestor search. For example, if `repo/tools/mandrel.kdl` declares a workspace listing `labels`,
-then `repo/tools/labels` belongs to `repo/tools`. A member declaration for `tools/labels` in
-`repo/mandrel.kdl` is an error that identifies both workspace manifests. Two member paths in
-the same workspace that resolve to the same directory are also an error.
+For builds started at a workspace or at one of its members, validate the full member list
+before resolving direct or inherited workspace dependencies. Resolve each member path relative
+to the workspace manifest. The resolved directory must be inside the workspace, contain a
+project manifest, and find that workspace first in its ancestor search. Two member paths that
+resolve to the same directory are an error.
+
+For example, `repo/mandrel.kdl` lists `labels` and `tools/formatting`, and `labels` depends on
+`formatting`. If `repo/tools/mandrel.kdl` declares a nearer workspace, builds started from either
+`repo` or `repo/labels` reject the `tools/formatting` member declaration and identify both
+workspace manifests.
 
 ### Dependency declarations
 
