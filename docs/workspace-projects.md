@@ -90,6 +90,16 @@ regardless of version. Report both declared identifiers and their manifests. Dep
 uses the declared spelling. A standalone project uses the same `project`
 declaration in its own manifest.
 
+### Versions
+
+Every explicit `version` must be valid SemVer and round-trip exactly through the pinned WIT
+parser. Check project versions and versions in both workspace and project dependency entries
+before dependency resolution. For an inherited version, validate the workspace entry that
+declares it. Report invalid or unsupported values at the manifest's `version` property.
+
+The pinned parser rejects `1.0.0-world` and `1.0.0+world` when it reads them as WIT.
+It accepts `1.0.0-rc.1+build.7` and `1.0.0-world-build`.
+
 ### Workspace membership
 
 Starting from the canonical project directory's parent, search upward for the first
@@ -248,7 +258,7 @@ separate Wasm file built for each project.
 When writing WIT text, prefix reserved identifiers with `%` in declarations and references.
 Escape each identifier in a qualified path, including its namespace, package, and interface
 segments. Manifests, dependency lookup, collision checks, and component names use logical
-identifiers.
+identifiers. Emit accepted versions verbatim, including prerelease and build metadata.
 
 A project named `example:world` can export `formatter` using the logical world name `world`.
 Its generated WIT uses the escaped package and world names.
@@ -368,7 +378,8 @@ project dependency resolution. Component declaration syntax and interface checki
 | A member path crosses an intervening workspace boundary | The originating entry, the member path, and both workspace manifests |
 | Distinct member paths resolve to the same directory | Both member paths and their originating entries |
 | Two member project identifiers compare equal under Component Model name equality | Both declared identifiers and their manifests |
-| A project has a missing or invalid name or version, or has no source roots | The manifest and affected field |
+| A project has a missing or invalid name, a missing version, or no source roots | The manifest and affected field |
+| A manifest version is invalid SemVer or cannot round-trip through the WIT parser | The `version` property and the cause |
 | The same dependency identifier appears twice in a `dependencies` block | Both declarations |
 | A standalone project uses `workspace=#true` | The dependency and the missing workspace membership |
 | A dependency requests a different version from the workspace member with that identifier | The dependency entry, the requested version, and the member's version |
