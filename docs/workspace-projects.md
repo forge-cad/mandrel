@@ -86,8 +86,8 @@ dependencies or generating WIT.
 Check that identifiers are unique among workspace members before resolving dependencies.
 Compare the namespace and name separately using Component Model name equality, which ignores
 hyphens and ASCII case. For example, `example:label-provider` and `example:labelprovider` conflict
-regardless of version. Report both declared identifiers and their manifests. Dependency references
-and generated WIT use the declared spelling. A standalone project uses the same `project`
+regardless of version. Report both declared identifiers and their manifests. Dependency lookup
+uses the declared spelling. A standalone project uses the same `project`
 declaration in its own manifest.
 
 ### Workspace membership
@@ -203,7 +203,7 @@ component emitted by the same build. Ordinary source exports follow the
 Try the name portion of the project identifier for the generated world, then append `-world`,
 `-world2`, `-world3`, and so on until a name is free. Compare each candidate against the package's
 other top-level WIT names using Component Model name equality, which ignores hyphens and ASCII
-case. Emit the first available candidate with its original spelling. For example,
+case. Use the first available candidate as the logical world name. For example,
 `example:label-provider` skips `label-provider` if the package defines `labelprovider`. It also
 skips `label-provider-world` if the package defines `labelprovider-WORLD`, and uses
 `label-provider-world2` if that is free.
@@ -242,6 +242,40 @@ The dependency declaration identifies the provider project. The typed import ide
 interface it uses. The compiler checks that the provider exports the requested interface with
 matching types. The host connects that import to the provider's export at runtime, using the
 separate Wasm file built for each project.
+
+### WIT keyword escaping
+
+When writing WIT text, prefix reserved identifiers with `%` in declarations and references.
+Escape each identifier in a qualified path, including its namespace, package, and interface
+segments. Manifests, dependency lookup, collision checks, and component names use logical
+identifiers.
+
+A project named `example:world` can export `formatter` using the logical world name `world`.
+Its generated WIT uses the escaped package and world names.
+
+```wit
+package example:%world@1.0.0;
+
+interface formatter {
+    format: func(value: string) -> string;
+}
+
+world %world {
+    export formatter;
+}
+```
+
+A consumer lists `- "example:world" version="1.0.0"` in `dependencies`. Its generated WIT escapes
+the package segment of the import reference. The component import name is
+`example:world/formatter@1.0.0`.
+
+```wit
+package example:consumer@1.0.0;
+
+world consumer {
+    import example:%world/formatter@1.0.0;
+}
+```
 
 ### External WIT dependencies
 
