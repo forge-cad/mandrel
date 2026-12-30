@@ -54,10 +54,10 @@ For the tuple cases, supply `accept-list` with one `List[S64]` parameter, `accep
 | [Typed error result](valid/result-error.mndrl) | `reject-label` type-checks with a `Result[S64 String]` return type. Calling it with `"Label rejected"` returns `err` with that string as its payload. |
 | [Tuples and collections](valid/tuples.mndrl) | All eight bracket literals preserve member order and labels. The four bindings receive a positional tuple, a labeled tuple, a mixed tuple, and an empty tuple. `accept-list` receives one multiline bracket argument containing `6` and `7` in order. The next command, `accept-map`, receives a map with `width` bound to `6` and `height` bound to `7`. The final two calls receive an empty list and an empty map. |
 | [Multimaps](valid/multimaps.mndrl) | The `repeated` tuple retains the labels `width`, `height`, `width`, and `width` in order. Direct construction and coercion of `repeated` both give `width` exactly `[7 6 9]` and `height` exactly `[8]`. The last call receives an empty multimap. |
-| [Entry module](valid/module-import/main.mndrl) and [helper module](valid/module-import/labels.mndrl) | `main` resolves `choose-label` to the source export from `labels` and exports `select-label` with return type `Result[String S64]`. |
+| [Caller module](valid/module-import/main.mndrl) and [helper module](valid/module-import/labels.mndrl) | `main` resolves `choose-label` to the source export from `labels` and exports `select-label` with return type `Result[String S64]`. |
 
 For the two-file source check, treat `valid/module-import/` as one source root with an empty prefix
-and `main` as the entry module. Lower `${ choose-label $requested-label }` to a direct call to
+and compile both files. Lower `${ choose-label $requested-label }` to a direct call to
 `labels/choose-label` with `requested-label` as its argument. The helper's `String` result feeds
 the `ok` constructor. The lowered body of `select-label` contains zero runtime form compilation
 operations.

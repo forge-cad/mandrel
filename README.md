@@ -44,23 +44,27 @@ libraries work independently of the daemon and CLI.
 
 ## Workspace CLI
 
-Put `mandrel.kdl` at the workspace root. An empty KDL v2 document is enough to mark a workspace.
-Use `.mndrl` for Mandrel source files. Build configuration will define manifest fields in a later
-slice.
+Put `mandrel.kdl` in the directory you want to inspect. An empty KDL v2 document is enough.
+Use `.mndrl` for Mandrel source files. The planned build configuration is described in the
+[project and workspace specification](https://github.com/forge-cad/mandrel/blob/main/docs/workspace-projects.md).
 
-Run either command from the workspace root or a subdirectory.
+Both commands select the nearest `mandrel.kdl` at or above the current directory.
 
 ```sh
 mandrel workspace info
 mandrel daemon stop
 ```
 
-`workspace info` finds the nearest manifest, starts or reuses its local daemon, and prints the
-canonical workspace root after the daemon validates the manifest. The daemon stays warm for 60
-seconds after its last client disconnects. `daemon stop` stops it gracefully and succeeds without
-creating an endpoint if no daemon is running. Endpoints use the filesystem directory identity, so
-a rename or move on the same filesystem reaches the same daemon. The daemon verifies the newly
-discovered location before updating its workspace path.
+For example, if a workspace member has `labels/mandrel.kdl`, both commands select the `labels`
+daemon when run from `labels/src`. Run them from the enclosing workspace root to select its
+daemon. Build workspace membership follows the workspace declaration rules in the specification.
+
+`workspace info` starts or reuses the selected daemon and prints the canonical root after the
+daemon validates the manifest. The daemon stays warm for 60 seconds after its last client
+disconnects. `daemon stop` stops it gracefully and succeeds without creating an endpoint if no
+daemon is running. Endpoints use the filesystem directory identity, so a rename or move on the
+same filesystem reaches the same daemon. The daemon verifies the newly discovered location before
+updating its workspace path.
 
 Unix uses compact socket names when the usual path is too long. If the compact path still exceeds
 the limit, set `XDG_RUNTIME_DIR` to a short directory owned by your account with permissions `0700`.

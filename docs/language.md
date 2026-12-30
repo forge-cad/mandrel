@@ -217,7 +217,8 @@ rules as direct construction. A failed coercion is diagnosed at the argument.
 
 ## Imports and exports
 
-A module-level `import path/item` brings the named item from a source module into scope.
+A module-level `import path/item` brings the named item from a source module in the same project
+into scope.
 In this example, `import labels/choose-label` binds `choose-label` from the `labels` module.
 An `export fn` declaration makes the function available to importers.
 
@@ -231,15 +232,16 @@ export fn select-label [requested-label: String]: Result[String S64] {
 
 Calling `select-label` with `"Requested label"` returns `ok` containing `"Label from helper"`.
 The helper provides that string, and `select-label` wraps it in `ok`.
-[Entry module](../tests/conformance/valid/module-import/main.mndrl) ·
+[Caller module](../tests/conformance/valid/module-import/main.mndrl) ·
 [Helper module](../tests/conformance/valid/module-import/labels.mndrl)
 
-The workspace target specification defines how source roots and their prefixes produce those
-paths. [Workspace target specification](https://github.com/forge-cad/mandrel/issues/5)
+The [project and workspace specification](workspace-projects.md) defines how source roots and
+their prefixes produce those paths.
 
-How the entry module supplies the exports required by a target's selected WIT world is an open
-design question, including how a declaration binds to a function inside an exported interface.
-[Component type checking](https://github.com/forge-cad/mandrel/issues/11)
+Modules in a project can declare typed component imports and exports. The compiler uses the
+project manifest and those source declarations to generate the component's WIT world. The
+declaration syntax and binding to WIT interface members are part of the
+[component type-checking design](https://github.com/forge-cad/mandrel/issues/11).
 
 ## Open language questions
 
