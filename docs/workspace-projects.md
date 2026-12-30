@@ -67,12 +67,16 @@ that kind.
 ## Project identity and dependencies
 
 Each `project` takes a `namespace:name` identifier and a semantic version. The identifier uses
-WIT package naming rules. Check that identifiers are unique among workspace members before
-resolving dependencies. Compare the namespace and name separately using Component Model name
-equality, which ignores hyphens and ASCII case. For example, `example:label-provider` and
-`example:labelprovider` conflict regardless of version. Report both declared identifiers and
-their manifests. Dependency references and generated WIT use the declared spelling. A standalone
-project uses the same `project` declaration in its own manifest.
+WIT package naming rules. All letters in the namespace and package name must be lowercase ASCII.
+For example, report `example:label-PROVIDER` at the manifest declaration before resolving
+dependencies or generating WIT.
+
+Check that identifiers are unique among workspace members before resolving dependencies.
+Compare the namespace and name separately using Component Model name equality, which ignores
+hyphens and ASCII case. For example, `example:label-provider` and `example:labelprovider` conflict
+regardless of version. Report both declared identifiers and their manifests. Dependency references
+and generated WIT use the declared spelling. A standalone project uses the same `project`
+declaration in its own manifest.
 
 ### Workspace membership
 
@@ -265,6 +269,18 @@ example, if a consumer uses a workspace project named `wasi:io@0.2.12` and `wasi
 brings in a different definition of `wasi:io@0.2.12`, identify the workspace project's manifest
 and the external definition reached through `wasi:cli@0.2.12`.
 
+### Component import and export names
+
+After resolving the world, check the names that will appear in the component, including implicit
+imports introduced by WIT resolution. Use the Component Model validator's name equality and
+version handling for the emitted names. Check imports and exports separately. For a collision,
+report both names and their declaration or dependency origins before emitting the component.
+
+For example, a consumer may resolve distinct WIT packages for the workspace import
+`vendor:log-api/logger@1.0.0` and the external import `vendor:logapi/logger@1.0.0`. The import
+names compare equal under Component Model name equality because it ignores hyphens in name
+segments. Report both import names along with the workspace provider and the external WIT origin.
+
 The [module resolver](https://github.com/forge-cad/mandrel/issues/9) implements discovery and
 project dependency resolution. Component declaration syntax and interface checking belong to
 [component type checking](https://github.com/forge-cad/mandrel/issues/11) and
@@ -286,6 +302,7 @@ project dependency resolution. Component declaration syntax and interface checki
 | An explicit external WIT import lacks a matching `wit-dependency` | The source import and its requested package and version |
 | A required external WIT definition is unavailable | The requested WIT package and version |
 | Two WIT definitions with the same package identity differ | The full package identity and both definition origins |
+| Two component imports or two component exports compare equal under Component Model name equality | Both names and their declaration or dependency origins |
 | Project dependencies form a cycle | The chain of project names that closes the cycle |
 | A root is missing, unusable, or resolves outside its project | The configured `src` path and the cause |
 | A root contains or lies inside another project | The configured `src` path and the other project's manifest |
